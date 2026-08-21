@@ -7,47 +7,49 @@
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300;1,9..144,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/site.css">
 </head>
 <body data-page="blog">
 
-<div id="site-nav"></div>
+<div class="shell">
+  <div id="site-nav"></div>
+  <main>
+    <div class="col">
+      <header class="page-head">
+        <h1>Blog</h1>
+        <p>Writing stuff helps me think, maybe it will help you think, maybe it will make you dumber... who knows.</p>
+      </header>
 
-<main>
-  <header class="blog-page-head">
-    <h1>Blog</h1>
-    <p>Writing stuff helps me think, maybe it will help you think, maybe it will make you dumber... who knows.</p>
-  </header>
-
-  <ul class="post-list" id="post-list">
-    <!-- Add a new <li> for each post (copy block below) -->
-    <li>
-      <a href="ground-truth-race.html">
-        <div class="post-title">The Ground Truth Race</div>
-        <div class="post-meta">April 2026 · Philosophy · Tech</div>
-      </a>
-    </li>
-    <li>
-      <a href="wrongevity.html">
-        <div class="post-title">Wrongevity</div>
-        <div class="post-meta">March 2026 · Health</div>
-      </a>
-    </li>
-    <li>
-      <a href="product-axes.html">
-        <div class="post-title">Product Axes</div>
-        <div class="post-meta">February 2026 · Product Rambling</div>
-      </a>
-    </li>
-    <li>
-      <a href="products-signals-jamming.html">
-        <div class="post-title">Products, Signals, and Jamming</div>
-        <div class="post-meta">November 2025 · Product Rambling</div>
-      </a>
-    </li>
-  </ul>
-</main>
+      <ul class="post-list" id="post-list">
+        <li>
+          <a href="ground-truth-race.html">
+            <div class="post-title">The Ground Truth Race</div>
+            <div class="post-meta">Apr 2026 · Philosophy · Tech</div>
+          </a>
+        </li>
+        <li>
+          <a href="wrongevity.html">
+            <div class="post-title">Wrongevity</div>
+            <div class="post-meta">Mar 2026 · Health</div>
+          </a>
+        </li>
+        <li>
+          <a href="product-axes.html">
+            <div class="post-title">Product Axes</div>
+            <div class="post-meta">Feb 2026 · Product Rambling</div>
+          </a>
+        </li>
+        <li>
+          <a href="products-signals-jamming.html">
+            <div class="post-title">Products, Signals, and Jamming</div>
+            <div class="post-meta">Nov 2025 · Product Rambling</div>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </main>
+</div>
 
 <div id="site-footer"></div>
 <script src="../js/site.js" defer></script>
