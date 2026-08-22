@@ -35,13 +35,19 @@
 
   function navHtml() {
     return (
-      '<nav><ul>' +
-      '<li><a href="' + absFromSiteRoot('index.html') + '" data-nav="home">Noah Ullman</a></li>' +
-      '<li><a href="' + absFromSiteRoot('projects.html') + '" data-nav="projects">Projects</a></li>' +
-      '<li><a href="' + absFromSiteRoot('blog/index.html') + '" data-nav="blog">Blog</a></li>' +
-      '<li><a href="' + absFromSiteRoot('reading.html') + '" data-nav="reading">Reading</a></li>' +
-      '<li><a href="mailto:noah@noahu.me" class="contact-link">Contact</a></li>' +
-      '</ul></nav>'
+      '<div class="nav-top">' +
+        '<div class="nav-mark">Noah Ullman</div>' +
+        '<ul>' +
+          '<li><a href="' + absFromSiteRoot('index.html') + '" data-nav="home">Home</a></li>' +
+          '<li><a href="' + absFromSiteRoot('projects.html') + '" data-nav="projects">Projects</a></li>' +
+          '<li><a href="' + absFromSiteRoot('blog/index.html') + '" data-nav="blog">Blog</a></li>' +
+          '<li><a href="' + absFromSiteRoot('reading.html') + '" data-nav="reading">Reading</a></li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="nav-foot">' +
+        'Boston, MA' +
+        '<a href="mailto:noah.u22@gmail.com">noah@noahu.me</a>' +
+      '</div>'
     );
   }
 
