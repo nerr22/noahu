@@ -107,7 +107,7 @@
     return {
       id: art.id, el: art, area: area, pos: POS[art.id] || null,
       title: h2 ? h2.textContent.trim() : art.id,
-      viz: art.dataset.viz || 'loop'
+      viz: art.dataset.viz || ''
     };
   });
   var byId = {};
@@ -285,6 +285,7 @@
   /* ── render ── */
   function drawViz(box, p) {
     box.innerHTML = vizSVG(p.viz, AREAS[p.area].dark, INK, p.title);
+    box.hidden = !box.firstChild;
     var s = box.querySelector('svg');
     if (s && reduceMotion.matches && s.pauseAnimations) {
       s.pauseAnimations();
@@ -345,7 +346,8 @@
   function rnd(i) { var x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); }
 
   function vizSVG(kind, c, ink, title) {
-    var body = (VIZ[kind] || VIZ.loop)(c, ink);
+    if (!VIZ[kind]) return '';
+    var body = VIZ[kind](c, ink);
     return '<svg viewBox="0 0 400 260" role="img" aria-label="' + title.replace(/"/g, '&quot;') + ' illustration" xmlns="' + SVGNS + '">' + body + '</svg>';
   }
 
@@ -469,35 +471,27 @@
         }).join('');
     },
 
-    // One patient, three write-ups (narrative, chart, patient voice); the
-    // answer holds at A, then flips to C on the third.
-    flip: function (c, ink) {
-      var DUR = '7.5s';
-      function phase(i) {
-        var v = ['1;1;0;0;0;0;1', '0;0;1;1;0;0;0', '0;0;0;0;1;1;0'][i];
-        return '<animate attributeName="opacity" values="' + v + '" keyTimes="0;0.3;0.333;0.633;0.667;0.967;1" dur="' + DUR + '" repeatCount="indefinite"/>';
-      }
-      function bar(x, y, w, fill, op) {
-        return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="6" rx="3" fill="' + fill + '" opacity="' + op + '"/>';
-      }
-      var narrative = '', chart = '', voice = '', k;
-      for (k = 0; k < 7; k++) narrative += bar(52, 62 + k * 20, k === 6 ? 90 : 160 + Math.round(rnd(k + 4) * 30), ink, 0.6);
-      for (k = 0; k < 6; k++) chart += bar(52, 62 + k * 23, 44, ink, 0.9) + bar(110, 62 + k * 23, 40 + Math.round(rnd(k + 11) * 80), ink, 0.5);
-      voice = '<path d="M50,58 h188 a10,10 0 0 1 10,10 v104 a10,10 0 0 1 -10,10 h-150 l-18,16 v-16 h-20 a10,10 0 0 1 -10,-10 v-104 a10,10 0 0 1 10,-10 z" fill="none" stroke="' + ink + '" stroke-opacity="0.7"/>';
-      for (k = 0; k < 5; k++) voice += bar(60, 74 + k * 20, 110 + Math.round(rnd(k + 17) * 60), ink, 0.6);
-      var lbl = function (t) { return '<text x="40" y="38" font-family="ui-monospace, Menlo, monospace" font-size="10" letter-spacing="1.5" fill="' + ink + '">' + t + '</text>'; };
-      var letter = function (t, fill) { return '<text x="320" y="145" text-anchor="middle" font-family="Newsreader, Georgia, serif" font-size="52" font-weight="500" fill="' + fill + '">' + t + '</text>'; };
-      return '<rect x="36" y="48" width="226" height="168" rx="8" fill="' + c + '" fill-opacity="0.06" stroke="' + ink + '" stroke-opacity="0.5"/>' +
-        '<g>' + lbl('NARRATIVE') + narrative + phase(0) + '</g>' +
-        '<g opacity="0">' + lbl('STRUCTURED CHART') + chart + phase(1) + '</g>' +
-        '<g opacity="0">' + lbl('PATIENT VOICE') + voice + phase(2) + '</g>' +
-        '<line x1="268" y1="130" x2="282" y2="130" stroke="' + ink + '" stroke-width="1.5"/>' +
-        '<circle cx="320" cy="130" r="36" fill="none" stroke="' + ink + '" stroke-opacity="0.6"/>' +
-        '<circle cx="320" cy="130" r="36" fill="none" stroke="' + c + '" stroke-width="2" opacity="0">' + phase(2) +
-          '<animate attributeName="r" values="36;36;36;36;36;48;36" keyTimes="0;0.3;0.333;0.633;0.667;0.967;1" dur="' + DUR + '" repeatCount="indefinite"/></circle>' +
-        '<g>' + letter('A', ink) + '<animate attributeName="opacity" values="1;1;0;1" keyTimes="0;0.633;0.667;1" calcMode="discrete" dur="' + DUR + '" repeatCount="indefinite"/></g>' +
-        '<g opacity="0">' + letter('C', c) + '<animate attributeName="opacity" values="0;0;1;0" keyTimes="0;0.633;0.667;1" calcMode="discrete" dur="' + DUR + '" repeatCount="indefinite"/></g>' +
-        '<text x="320" y="200" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" letter-spacing="1.5" fill="' + ink + '">ANSWER</text>';
+    // One patient fans out into six equivalent rewrites; five come back to
+    // the same answer, one peels off to a different one.
+    fan: function (c, ink) {
+      var ys = [48, 80, 112, 144, 176, 208], A = [340, 112], C = [340, 214];
+      var out = '';
+      ys.forEach(function (y, i) {
+        var stray = i === ys.length - 1, end = stray ? C : A;
+        var d = 'M52,130 C125,130 125,' + y + ' 195,' + y + ' C270,' + y + ' 265,' + end[1] + ' ' + (end[0] - 12) + ',' + end[1];
+        out += '<path d="' + d + '" fill="none" stroke="' + (stray ? c : ink) + '" stroke-width="' + (stray ? 2 : 1.4) + '"' +
+          (stray ? '' : ' stroke-opacity="0.8"') + '/>' +
+          '<circle r="' + (stray ? 4.5 : 3.5) + '" fill="' + (stray ? c : ink) + '" opacity="0">' +
+            '<animateMotion dur="3s" begin="' + (i * 0.12).toFixed(2) + 's" repeatCount="indefinite" path="' + d + '"/>' +
+            '<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.08;0.9;1" dur="3s" begin="' + (i * 0.12).toFixed(2) + 's" repeatCount="indefinite"/></circle>';
+      });
+      return out +
+        '<circle cx="46" cy="130" r="9" fill="' + ink + '"/>' +
+        '<circle cx="' + A[0] + '" cy="' + A[1] + '" r="10" fill="' + ink + '"/>' +
+        '<circle cx="' + C[0] + '" cy="' + C[1] + '" r="10" fill="none" stroke="' + c + '" stroke-width="2"/>' +
+        '<circle cx="' + C[0] + '" cy="' + C[1] + '" r="10" fill="none" stroke="' + c + '">' +
+          '<animate attributeName="r" values="10;10;24" keyTimes="0;0.85;1" dur="3s" begin="0.6s" repeatCount="indefinite"/>' +
+          '<animate attributeName="stroke-opacity" values="0;0.9;0" keyTimes="0;0.85;1" dur="3s" begin="0.6s" repeatCount="indefinite"/></circle>';
     },
 
     waves: function (c, ink) {

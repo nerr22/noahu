@@ -384,6 +384,7 @@ button.pj-rowbtn:focus-visible { outline: 2px solid var(--accent); outline-offse
 .pj-js .pj-row.is-open .pj-item { display: block; animation: pj-in 0.35s ease; }
 .pj-js .pj-item > h2 { display: none; }
 
+.pj-viz[hidden] { display: none; }
 .pj-viz {
   max-width: 560px;
   background: #17181a;
