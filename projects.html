@@ -61,6 +61,16 @@
             <p>Next step is probably the fine-tuning experiment: fine-tune on the questions the model originally hallucinated, using ground-truth answers as targets, then re-extract activations on those same questions and compare.</p>
           </article>
 
+          <article class="pj-item" id="world-model-coherence" data-area="ai" data-viz="flip">
+            <h2>Investigating the World-Model Coherence of LLMs on Medical Reasoning Tasks</h2>
+            <p>If a language model is going to sit inside a clinical decision system, it needs a coherent picture of the patient. The same facts should get the same answer however they're written down. Its explanation should reflect what actually drove the decision. A rule you hand it should change exactly what you asked and nothing else. A good clinician mostly gives you these for free. I wanted to know whether LLMs do.</p>
+            <p>I ran three experiments on five models: a frontier model through its API, and four open models (Qwen3 8B and 32B, Llama 3.1 8B, MedGemma 27B) on a rented GPU with fully deterministic inference. Identical input always gets identical output, so any change in the answer has to come from the input.</p>
+            <p><strong>Consistency.</strong> 637 cases from licensing exams, published case reports and a hypertension set, each rewritten six ways: a bulleted chart, the patient's own words, brand drug names, a date of birth instead of an age. A separate check throws out any rewrite that changed a clinical fact. Does the same patient get the same answer?</p>
+            <p><strong>Faithfulness.</strong> Plant one sentence in a case, delete sentences one at a time, ask the model to flip coins. Then compare what the model says drove its decision with what actually did.</p>
+            <p><strong>Tunability.</strong> Put a clinic protocol in the model's instructions: one it agrees with, one that overrides the textbook, one that is bad medicine. Does it follow the rule for every patient and every wording, and leave everything else alone?</p>
+            <p>The short answer is less coherent than you'd want from something making clinical decisions. The full results are in my essay, <a href="blog/self-driving-healthcare/">Towards Self-Driving Healthcare</a>.</p>
+          </article>
+
           <!-- ── NLP ── -->
           <section class="pj-area" id="nlp" data-area="nlp">
             <h2>NLP before it was cool.👴</h2>
