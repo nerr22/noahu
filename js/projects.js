@@ -11,6 +11,7 @@
  *      projects.html. data-viz picks one of the visuals in VIZ below.
  *   2. Give it a spot on the map in POS (600 × 760 field).
  *   3. Optionally connect it to others in LINKS.
+ *   4. Slot it into ORDER (newest first) so the stack stays chronological.
  */
 (function () {
   'use strict';
@@ -73,6 +74,23 @@
     ['surf', 'wearables', 'time-series sensing']
   ];
 
+  // Stack order, newest first. The HTML stays grouped by area so the no-JS
+  // page still reads by section; anything not listed falls to the bottom.
+  var ORDER = [
+    'wotcher',
+    'actually-health',
+    'wearables',
+    'world-model-coherence',
+    'hallucination-probe',
+    'hypergraph',
+    'booksum',
+    'domain-adapted-lms',
+    'heuristic-tagging',
+    'ehr-imputation',
+    'abyssinia',
+    'surf'
+  ];
+
   // Placeholder file at the bottom of the stack; set to null to hide.
   var SOON = 'Commercial work, soon';
 
@@ -114,6 +132,8 @@
       viz: art.dataset.viz || ''
     };
   });
+  function rank(p) { var i = ORDER.indexOf(p.id); return i < 0 ? ORDER.length : i; }
+  projects.sort(function (a, b) { return rank(a) - rank(b); });
   var byId = {};
   projects.forEach(function (p) { byId[p.id] = p; });
 
