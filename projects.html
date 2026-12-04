@@ -116,6 +116,13 @@
             <p>Data sourced from OpenTargets GraphQL API (200 drugs, 104 diseases, 2,106 hyperedges across 8 edge types). Embeddings via PubMedBERT sentence transformer.</p>
           </article>
 
+          <article class="pj-item" id="wotcher" data-area="bio" data-viz="unlock">
+            <h2>Wotcher</h2>
+            <p>Drug development leaves a long trail of stalled assets. A compound gets parked because the biology wasn't understood yet, the right patients couldn't be found, a safety signal had no explanation, or the market moved. Most of those reasons are temporary. A new biomarker, a regulatory change or a paper that explains the old failure can quietly remove the blocker, and usually nobody connects the two.</p>
+            <p>Wotcher is my attempt to watch for those latent unlocks. For every asset in a therapeutic area, starting with CNS, it pulls trial history, genetics and target evidence, literature, conference abstracts and company filings. A language model then writes a dossier: why the asset stalled and what's still holding it back, with a citation for every claim. New evidence gets checked against those blockers as it arrives.</p>
+            <p>The hard part is judgment, not plumbing. A model will happily argue that any drug fits any disease, so each candidate has to pass explicit checks: is the target present in the tissue, does the drug move it in the right direction, can it get there at all? This is where my work on <a href="#world-model-coherence">LLM coherence</a> and <a href="#hypergraph">drug repurposing</a> meet. More once it's further along.</p>
+          </article>
+
           <article class="pj-item" id="ehr-imputation" data-area="bio" data-viz="ehr">
             <h2>Biomarker Imputation from Sparse EHR Data</h2>
             <p>Longitudinal biomarker data in EHRs is almost always incomplete. Patients miss labs, monitoring cadences vary, and the gaps get worse for exactly the populations where continuity matters most. Using a cohort of ~9 million Mayo Clinic EHR patients, this project built imputation models for common cardiometabolic and CKD labs (creatinine, albumin, and others) by training on patients with high-resolution lab histories as ground truth. The feature set combined structured EHR signals: diagnosis codes, medication histories, vitals, procedure records, demographics, and temporal context like time since last encounter and lab ordering frequency. Predicting exact continuous values proved too noisy, but predicting clinically relevant ranges (normal, elevated, critically abnormal) worked well enough to reconstruct approximate biomarker trajectories across time. That made it possible to flag patients drifting toward high-risk ranges even when recent labs were missing.</p>
