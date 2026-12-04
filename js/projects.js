@@ -47,6 +47,7 @@
     'ehr-imputation':      [185, 405],
     'abyssinia':           [105, 575],
     'hypergraph':          [305, 565],
+    'wotcher':             [330, 475],
     'surf':                [480, 655]
   };
   var FW = 600, FH = 760;
@@ -64,6 +65,9 @@
     ['world-model-coherence', 'actually-health', 'clinical reasoning'],
     ['world-model-coherence', 'domain-adapted-lms', 'patient language'],
     ['hypergraph', 'abyssinia', 'therapeutics'],
+    ['wotcher', 'hypergraph', 'repurposing'],
+    ['wotcher', 'abyssinia', 'CNS'],
+    ['wotcher', 'world-model-coherence', 'trusting LLM judgment'],
     ['hypergraph', 'domain-adapted-lms', 'biomedical embeddings'],
     ['ehr-imputation', 'wearables', 'biomarkers'],
     ['surf', 'wearables', 'time-series sensing']
@@ -492,6 +496,40 @@
         '<circle cx="' + C[0] + '" cy="' + C[1] + '" r="10" fill="none" stroke="' + c + '">' +
           '<animate attributeName="r" values="10;10;24" keyTimes="0;0.85;1" dur="3s" begin="0.6s" repeatCount="indefinite"/>' +
           '<animate attributeName="stroke-opacity" values="0;0.9;0" keyTimes="0;0.85;1" dur="3s" begin="0.6s" repeatCount="indefinite"/></circle>';
+    },
+
+    // Five stalled assets, each held by a lock. New evidence drops onto
+    // the fourth; its lock opens and the asset lights up.
+    unlock: function (c, ink) {
+      var DUR = '6s', HIT = 3, xs = [60, 130, 200, 270, 340], out = '';
+      function anim(attr, values, keyTimes, extra) {
+        return '<animate attributeName="' + attr + '" values="' + values + '" keyTimes="' + keyTimes + '" dur="' + DUR + '" repeatCount="indefinite"' + (extra || '') + '/>';
+      }
+      xs.forEach(function (x, i) {
+        var hit = i === HIT;
+        var shackle = '<path d="M' + (x - 7) + ',176 v-8 a7,7 0 0 1 14,0 v8" fill="none" stroke="' + ink + '" stroke-width="2">' +
+          (hit ? '<animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -7;0 -7;0 0" keyTimes="0;0.4;0.48;0.9;1" dur="' + DUR + '" repeatCount="indefinite"/>' : '') + '</path>';
+        var lock = '<g' + (hit ? '' : ' opacity="0.75"') + '>' +
+          '<line x1="' + x + '" y1="134" x2="' + x + '" y2="160" stroke="' + ink + '" stroke-dasharray="2 3" stroke-opacity="0.6"/>' +
+          shackle +
+          '<rect x="' + (x - 11) + '" y="176" width="22" height="18" rx="3" fill="' + ink + '"/>' +
+          (hit ? anim('opacity', '1;1;1;0;0;1', '0;0.4;0.5;0.58;0.9;1') : '') + '</g>';
+        var capsule = '<rect x="' + (x - 18) + '" y="70" width="36" height="64" rx="18" fill="' + ink + '" fill-opacity="0.12" stroke="' + ink + '" stroke-opacity="0.6"/>' +
+          '<line x1="' + (x - 18) + '" y1="102" x2="' + (x + 18) + '" y2="102" stroke="' + ink + '" stroke-opacity="0.4"/>';
+        if (hit) {
+          capsule += '<rect x="' + (x - 18) + '" y="70" width="36" height="64" rx="18" fill="' + c + '" stroke="' + c + '" stroke-width="2" opacity="0">' +
+            anim('opacity', '0;0;1;1;0', '0;0.5;0.6;0.9;1') + '</rect>' ;
+        }
+        out += capsule + lock;
+      });
+      var hx = xs[HIT];
+      out += '<circle cx="' + hx + '" r="4.5" fill="' + c + '" opacity="0">' +
+        anim('cy', '14;14;168;168', '0;0.25;0.4;1') +
+        anim('opacity', '0;0;1;1;0;0', '0;0.24;0.26;0.4;0.43;1') + '</circle>';
+      return out +
+        '<text x="20" y="232" font-family="ui-monospace, Menlo, monospace" font-size="10" letter-spacing="1.5" fill="' + ink + '">STALLED ASSETS</text>' +
+        '<text x="380" y="232" text-anchor="end" font-family="ui-monospace, Menlo, monospace" font-size="10" letter-spacing="1.5" fill="' + c + '" opacity="0">UNLOCKED' +
+          anim('opacity', '0;0;1;1;0', '0;0.55;0.62;0.9;1') + '</text>';
     },
 
     waves: function (c, ink) {
