@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Towards Self-Driving Healthcare</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #e9e8e5;
+    --ink-1: #17181a;
+    --ink-2: #4a4c4f;
+    --ink-3: #797b7e;
+    --ink-4: #a9aaa8;
+    --rule: #d3d2ce;
+    --green: #3c5c46;
+    --green-dark: #2c4534;
+    --serif: "Newsreader", Georgia, "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink-2);
+    font-family: var(--sans);
+    font-size: 16.5px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+  main {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 112px 24px 144px;
+  }
+  .meta {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: var(--ink-3);
+    line-height: 1.6;
+  }
+  .dot { color: var(--green); margin: 0 0.55em; }
+  h1, h2 {
+    font-family: var(--serif);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--ink-1);
+  }
+  h1 {
+    font-size: 2.4rem;
+    line-height: 1.12;
+    margin: 0.55em 0 1.6em;
+  }
+  h2 {
+    font-size: 1.35rem;
+    line-height: 1.3;
+    margin: 2.6em 0 0.7em;
+  }
+  p { margin: 0 0 1.15em; }
+  strong { color: var(--ink-1); font-weight: 600; }
+  a {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+  a:hover { color: var(--green-dark); }
+  sup { line-height: 0; }
+  sup a {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    color: var(--ink-3);
+    margin-left: 0.15em;
+  }
+  sup a:hover { color: var(--green-dark); }
+
+  figure {
+    margin: 3em 0 3.2em;
+    padding: 0;
+  }
+  figure svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  figcaption {
+    margin-top: 1.4em;
+    padding-top: 0.9em;
+    border-top: 1px solid var(--rule);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--ink-3);
+  }
+  figcaption .meta { margin-right: 0.9em; color: var(--ink-4); }
+
+  svg .lbl {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    fill: var(--ink-3);
+  }
+  svg .note {
+    font-family: var(--sans);
+    font-size: 12.5px;
+    fill: var(--ink-4);
+  }
+  svg .ser {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    fill: var(--ink-1);
+  }
+
+  table.bar {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  table.bar th {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: var(--ink-3);
+    text-align: center;
+    padding: 0 0 0.8em;
+    border-bottom: 1px solid var(--rule);
+  }
+  table.bar th:first-child { text-align: left; }
+  table.bar td {
+    padding: 0.95em 0;
+    border-bottom: 1px solid var(--rule);
+    text-align: center;
+    width: 26%;
+  }
+  table.bar td:first-child {
+    text-align: left;
+    width: 48%;
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: 1.08rem;
+    letter-spacing: -0.01em;
+    color: var(--ink-1);
+  }
+  .ring {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border: 1px solid var(--ink-4);
+    border-radius: 50%;
+    vertical-align: middle;
+  }
+
+  ol.sources {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    counter-reset: src;
+    font-size: 0.92rem;
+    line-height: 1.6;
+  }
+  ol.sources li {
+    counter-increment: src;
+    display: grid;
+    grid-template-columns: 2.2em 1fr;
+    padding: 0.8em 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  ol.sources li:first-child { border-top: 1px solid var(--rule); }
+  ol.sources li::before {
+    content: counter(src);
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    color: var(--ink-4);
+    padding-top: 0.2em;
+  }
+  ol.sources a { color: var(--ink-2); }
+  ol.sources a:hover { color: var(--green-dark); }
+
+
+  h3 {
+    font-family: var(--serif);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--ink-1);
+    font-size: 1.12rem;
+    line-height: 1.35;
+    margin: 2em 0 0.5em;
+  }
+  .todo {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--green);
+  }
+  .mark {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    vertical-align: middle;
+    border: 1px solid var(--ink-1);
+  }
+  .mark.pass { background: var(--ink-1); }
+  .mark.fail { border-color: var(--ink-4); background: transparent; }
+  .mark.half { background: linear-gradient(90deg, var(--ink-1) 50%, transparent 50%); }
+  figcaption .mark { width: 8px; height: 8px; margin: 0 0.35em 0 0.9em; }
+
+  footer { margin-top: 4em; }
+
+  @media (max-width: 560px) {
+    main { padding: 72px 20px 112px; }
+    h1 { font-size: 2rem; }
+  }
+  p.more {
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--ink-3);
+    margin-top: -0.2em;
+  }
+  p.more a, a.doc {
+    color: var(--ink-2);
+    border-bottom: 1px solid var(--ink-4);
+  }
+  p.more a:hover, a.doc:hover { color: var(--green-dark); border-color: var(--green); }
+  blockquote {
+    margin: 1.4em 0;
+    padding: 0 0 0 1.1em;
+    border-left: 2px solid var(--green);
+    font-family: var(--serif);
+    font-size: 1.05rem;
+    line-height: 1.55;
+    color: var(--ink-1);
+  }
+  ol.studies {
+    list-style: none;
+    margin: 0 0 2.4em;
+    padding: 0;
+    font-size: 0.92rem;
+    line-height: 1.6;
+  }
+  ol.studies li {
+    padding: 0.8em 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  ol.studies li:first-child { border-top: 1px solid var(--rule); }
+  ol.studies a { color: var(--ink-1); font-weight: 600; }
+  ol.studies a:hover { color: var(--green-dark); }
+  svg .val {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    fill: var(--ink-2);
+  }
+  /* hero: fogged care map */
+  .hero {
+    position: relative;
+    height: 100vh;
+    height: 100svh;
+    min-height: 420px;
+    overflow: hidden;
+  }
+  .hero canvas {
+    display: block; width: 100%; height: 100%;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 86%, transparent 100%);
+            mask-image: linear-gradient(to bottom, #000 0, #000 86%, transparent 100%);
+  }
+  .hero + main { padding-top: 72px; }
+  .hero-title {
+    position: absolute;
+    left: 50%; top: 46%;
+    transform: translate(-50%, -50%);
+    width: min(92vw, 1100px);
+    text-align: center;
+    pointer-events: none;
+  }
+  .hero-title::before {
+    content: "";
+    position: absolute;
+    inset: -14% -6%;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgba(224,223,219,0.92), rgba(224,223,219,0.75) 55%, rgba(224,223,219,0));
+  }
+  .hero-title h1 {
+    font-weight: 700;
+    font-size: clamp(2.8rem, 8.2vw, 7.4rem);
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+    margin: 0.22em 0 0;
+  }
+  .hero-down {
+    position: absolute;
+    left: 50%; bottom: 5%;
+    transform: translateX(-50%);
+    display: grid; place-items: center;
+    width: 46px; height: 46px;
+    border-radius: 50%;
+    border: 1px solid var(--ink-4);
+    background: rgba(233,232,229,0.9);
+    color: var(--ink-1);
+    animation: hero-bob 2.4s ease-in-out infinite;
+  }
+  .hero-down:hover { color: var(--green); border-color: var(--green); }
+  @keyframes hero-bob { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 6px); } }
+  @media (prefers-reduced-motion: reduce) { .hero-down { animation: none; } }
+  html { scroll-behavior: smooth; }
+  /* parts: cards index + one-part-at-a-time reading */
+  .parts-index, .part-nav { display: none; }
+  body.parts-on.view-index .parts-index { display: block; }
+  body.parts-on.view-index main { display: none; }
+  body.parts-on.view-part .part { display: none; }
+  body.parts-on.view-part .part.active { display: block; }
+  body.parts-on.view-part .part-nav,
+  body.parts-on.view-all .part-nav-top { display: flex; }
+  .parts-index { max-width: 1040px; margin: 0 auto; padding: 72px 24px 144px; }
+  .parts-head { max-width: 640px; margin: 0 auto 40px; text-align: center; }
+  .parts-lede { margin: 0.6em 0 0; color: var(--ink-3); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
+  .card {
+    position: relative;
+    display: flex; flex-direction: column;
+    padding: 22px 22px 18px;
+    background: rgba(255,255,255,0.28);
+    border: 1px solid var(--rule);
+    color: var(--ink-2);
+    transition: border-color 0.2s ease, transform 0.25s ease, box-shadow 0.25s ease, opacity 0.6s ease;
+  }
+  .card:hover, .card:focus-visible { border-color: var(--green); transform: translateY(-3px); box-shadow: 0 10px 28px -18px rgba(23,24,26,0.45); color: var(--ink-2); }
+  .card:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  .card .route { display: block; width: 100%; height: 14px; margin-bottom: 16px; }
+  .card h3 { font-family: var(--serif); font-weight: 500; font-size: 1.42rem; line-height: 1.2; letter-spacing: -0.015em; color: var(--ink-1); margin: 0.35em 0 0.45em; }
+  .card p { font-size: 0.95rem; line-height: 1.6; margin: 0 0 1.2em; flex: 1; }
+  .card-foot { display: flex; justify-content: space-between; align-items: center; }
+  .card-foot .go { color: var(--ink-1); font-size: 0.9rem; transition: transform 0.2s ease, color 0.2s ease; }
+  .card:hover .go { transform: translateX(4px); color: var(--green); }
+  .card.reveal { opacity: 0; transform: translateY(18px); }
+  .card.reveal.in { opacity: 1; transform: none; }
+  .card.reveal.in:hover { transform: translateY(-3px); }
+  .parts-all { text-align: center; margin: 36px 0 0; font-size: 0.95rem; }
+  .parts-all a { color: var(--ink-3); border-bottom: 1px solid var(--ink-4); }
+  .parts-all a:hover { color: var(--green-dark); }
+  .part-nav-top {
+    justify-content: space-between; align-items: center;
+    padding-bottom: 14px; margin-bottom: 40px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .part-nav a { color: var(--ink-3); }
+  .part-nav .card, .part-nav .card:hover { color: var(--ink-2); }
+  .part-nav a:hover { color: var(--green-dark); }
+  .part-nav-top .steps a { margin-left: 1.1em; }
+  .part-nav-top .steps a.off { visibility: hidden; }
+  .part-nav-bottom { flex-direction: column; gap: 18px; margin: 64px 0 24px; }
+  .part-nav-bottom .card { max-width: none; }
+  .part-nav-bottom .row { display: flex; justify-content: space-between; }
+  body.parts-on.view-part .part > h2:first-child,
+  body.parts-on.view-part #part-1 > p:first-child { margin-top: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .card, .card.reveal { transition: border-color 0.2s ease; transform: none !important; opacity: 1; }
+  }
+  p.lede {
+    font-family: var(--serif);
+    font-size: 1.32rem;
+    line-height: 1.45;
+    color: var(--ink-1);
+    letter-spacing: -0.01em;
+  }
+  table.grid { width: 100%; border-collapse: collapse; font-size: 0.9rem; line-height: 1.5; }
+  table.grid th {
+    font-family: var(--mono); font-size: 0.64rem; font-weight: 400; text-transform: uppercase;
+    letter-spacing: 0.14em; color: var(--ink-3); text-align: left;
+    padding: 0 0.8em 0.8em 0; border-bottom: 1px solid var(--rule); vertical-align: bottom;
+  }
+  table.grid td { padding: 0.75em 0.8em 0.75em 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  table.grid td.lv { font-family: var(--serif); font-size: 1.15rem; color: var(--ink-1); }
+  table.bar.score td { width: auto; }
+  table.bar.score td:first-child { width: 34%; font-size: 1rem; }
+  table.bar.score th { font-size: 0.58rem; letter-spacing: 0.1em; padding-left: 0.3em; padding-right: 0.3em; }
+  .part-nav-bottom .others { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .part-nav-bottom .others .card h3 { font-size: 1.15rem; }
+  .mk { font-family: var(--serif); white-space: nowrap; }
+  .mk i { font-style: italic; }
+  .mk sub, main sub { font-size: 0.68em; line-height: 0; }
+  main code { font-family: var(--mono); font-size: 0.86em; color: var(--ink-1); background: rgba(23,24,26,0.06); padding: 0.1em 0.35em; border-radius: 3px; white-space: nowrap; }
+  .site-back { position: absolute; top: 24px; left: 24px; z-index: 2; color: var(--ink-3); }
+  .site-back:hover { color: var(--green-dark); }
+</style>
+</head>
+<body>
+<div class="hero">
+  <a class="site-back meta" href="../index.html">&larr; Noah Ullman</a>
+  <canvas id="hero-map" role="img" aria-label="An animated map of care pathways, mostly hidden under fog. Small agents drive along the routes from intake through triage, labs and consults, revealing the map only around themselves, and blink out when they reach a decision."></canvas>
+  <header class="hero-title">
+    <div class="meta">Essay<span class="dot">·</span>Noah Ullman<span class="dot">·</span>November 2026</div>
+    <h1>Towards <span style="white-space:nowrap">Self-Driving</span> Healthcare</h1>
+  </header>
+  <a class="hero-down" href="#parts" aria-label="Scroll to the article">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 9 L12 16 L19 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </a>
+</div>
+<section class="parts-index" id="parts" aria-label="Parts of the essay">
+  <div class="cards"></div>
+  <p class="parts-all"><a href="#all">Or read both on one page &rarr;</a></p>
+</section>
+<main id="article">
+  <nav class="part-nav part-nav-top" aria-label="Parts"></nav>
+<section class="part" id="part-1" data-title="The task" data-dek="What self-driving healthcare means, what others have said about it, and the numbers a system has to hit before a clinician can stop checking it.">
+
+  <p class="lede">Lots of people have drawn up levels of self-driving healthcare, but nobody has said what it takes to reach the top level or tested whether today’s AI could ever get there.</p>
+
+  <p>Since 2020, researchers have borrowed the self-driving car scale for medicine. Bitterman, Aerts and Mak used it to sort clinical AI by risk for regulators.<sup><a href="#s1">1</a></sup> Festor and colleagues tied the levels to safety assurance.<sup><a href="#s2">2</a></sup> Health Affairs laid out a five-level path in 2024,<sup><a href="#s3">3</a></sup> and this September Anmol Madan walked through each level in Fast Company and put full autonomy decades away.<sup><a href="#s4">4</a></sup> None of them say what a system actually has to pass to get to the top. Without that test, “decades away” is a guess, and so is any claim that today’s co-pilots are a step toward it.</p>
+
+  <p>This piece sets the test. After that I ask a harder question than how today’s AI scores: is there anything in how it works that could ever get it over the line? In <em>LLMs as the reasoning engine</em> and <em>Other systems</em> we test the systems that exist, in <a class="doc" href="#part-2">The data</a> we look at what any system learns from, and in <em>A proposed architecture</em> I lay out a design I think could pass. If you build, fund, buy or regulate clinical AI, this is for you.</p>
+
+  <h2>What I mean by self-driving</h2>
+  <p>A patient tells their story, and that’s the only thing they have to do. The system takes it from there and runs a loop: intake, triage, decision making, action, and follow up. If follow up turns something up, the patient goes back into triage and the loop runs again.</p>
+
+  <figure>
+    <svg viewBox="0 0 680 385" role="img" aria-label="The care loop: the patient's story enters at intake and feeds triage, then decision making, action, and follow up, which returns to triage if needed.">
+      <defs>
+        <marker id="ah1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M1.5 1.5 L8 5 L1.5 8.5" fill="none" stroke="#797b7e" stroke-width="1.3"/>
+        </marker>
+      </defs>
+      <g fill="none" stroke="#a9aaa8" stroke-width="1.2" marker-end="url(#ah1)">
+        <path d="M383.1 90.7 A125 125 0 0 1 493.1 193.3"/>
+        <path d="M494.3 228.1 A125 125 0 0 1 391.7 338.1"/>
+        <path d="M356.9 339.3 A125 125 0 0 1 246.9 236.7"/>
+        <path d="M245.7 201.9 A125 125 0 0 1 348.3 91.9"/>
+      </g>
+      <line x1="116" y1="90" x2="354" y2="90" stroke="#a9aaa8" stroke-width="1.2" marker-end="url(#ah1)"/>
+      <text class="note" x="236" y="80" text-anchor="middle">the patient’s story</text>
+      <text class="note" x="250" y="152" text-anchor="end">if needed</text>
+      <g fill="#17181a">
+        <circle cx="110" cy="90" r="4.5"/>
+        <circle cx="370" cy="90" r="4.5"/>
+        <circle cx="495" cy="215" r="4.5"/>
+        <circle cx="370" cy="340" r="4.5"/>
+        <circle cx="245" cy="215" r="4.5"/>
+      </g>
+      <text class="lbl" x="110" y="66" text-anchor="middle">INTAKE</text>
+      <text class="lbl" x="370" y="66" text-anchor="middle">TRIAGE</text>
+      <text class="lbl" x="512" y="219">DECISION MAKING</text>
+      <text class="lbl" x="370" y="368" text-anchor="middle">ACTION</text>
+      <text class="lbl" x="228" y="219" text-anchor="end">FOLLOW UP</text>
+    </svg>
+    <figcaption><span class="meta">Fig. 1</span>The care loop. Every step is a clinical decision.</figcaption>
+  </figure>
+
+  <p>Every step in that loop is a clinical decision. Intake is a decision about what to ask, and it shapes everything downstream. Collect the wrong information and even a perfectly reasoned decision is wrong out of the gate, because it was built on the wrong facts. Same goes for triage, for the actions you take, and for how and when you follow up. So automating the loop means automating every one of those decisions.</p>
+
+  <p>The existing scales sort systems by who’s responsible for the decision, the way the car scale does. Here’s a compact version, so we have words for where things sit.</p>
+
+  <figure>
+    <table class="grid" aria-label="Levels of self-driving healthcare">
+      <thead><tr><th scope="col">Level</th><th scope="col">What the system does</th><th scope="col">Who is responsible</th><th scope="col">Examples today</th></tr></thead>
+      <tbody>
+        <tr><td class="lv">0</td><td>Records what happened</td><td>The clinician, for everything</td><td>Paper charts, a basic EHR</td></tr>
+        <tr><td class="lv">1</td><td>Gives information and alerts</td><td>The clinician</td><td>Drug interaction alerts, UpToDate, OpenEvidence</td></tr>
+        <tr><td class="lv">2</td><td>Drafts the work: notes, replies, orders</td><td>The clinician, who checks every output</td><td>Ambient scribes, drafted message replies, symptom checkers</td></tr>
+        <tr><td class="lv">3</td><td>Decides within a scope and hands off when unsure</td><td>The system, with a clinician on call</td><td>UpDoc’s insulin titration, Utah’s AI prescription renewal pilot</td></tr>
+        <tr><td class="lv">4</td><td>Runs a defined domain with no clinician in the loop</td><td>The system, within its domain</td><td>Autonomous retinopathy screening, closed-loop insulin pumps</td></tr>
+        <tr><td class="lv">5</td><td>Runs the whole care loop for any patient</td><td>The system</td><td>None</td></tr>
+      </tbody>
+    </table>
+    <figcaption><span class="meta">Fig. 2</span>Levels of self-driving healthcare, adapted from the earlier scales. Level 5 means running every step of the care loop, not one of them.</figcaption>
+  </figure>
+
+  <p>Almost everything on the market sits at Level 2, where a clinician checks every output. The handful of systems at Levels 3 and 4 each make one decision for one condition. The clearest example I know is UpDoc’s FDA-cleared insulin tool, which adjusts doses for adults with type 2 diabetes on its own, inside a plan a clinician sets.<sup><a href="#s5">5</a></sup> So the broad products have little autonomy, and the autonomous ones are narrow.</p>
+
+  <figure>
+    <svg viewBox="0 0 680 300" role="img" aria-label="Autonomy level against breadth. Scribes, co-pilots and patient assistants are broad but at Level 2. Retinopathy screening and closed-loop insulin are at Level 4 but cover one task. Insulin titration and prescription renewal are at Level 3 and narrow. The top right, Level 5 across the whole care loop, is empty.">
+      <line x1="70" y1="260" x2="650" y2="260" stroke="#a9aaa8" stroke-width="1"/>
+      <line x1="70" y1="30" x2="70" y2="260" stroke="#a9aaa8" stroke-width="1"/>
+      <text class="lbl" x="650" y="288" text-anchor="end">BREADTH: ONE TASK → THE WHOLE LOOP</text>
+      <text class="lbl" x="24" y="145" text-anchor="middle" transform="rotate(-90 24 145)">AUTONOMY LEVEL</text>
+      <g class="lbl"><text x="56" y="264" text-anchor="end">0</text><text x="56" y="224" text-anchor="end">1</text><text x="56" y="184" text-anchor="end">2</text><text x="56" y="144" text-anchor="end">3</text><text x="56" y="104" text-anchor="end">4</text><text x="56" y="64" text-anchor="end">5</text></g>
+      <rect x="260" y="164" width="360" height="32" rx="16" fill="#3c5c46" opacity="0.16"/>
+      <text class="note" x="440" y="185" text-anchor="middle" style="fill:#4a4c4f">scribes, co-pilots, patient assistants</text>
+      <circle cx="110" cy="100" r="4.5" fill="#17181a"/><text class="note" x="122" y="104" style="fill:#4a4c4f">retinopathy screening</text>
+      <circle cx="104" cy="84" r="4.5" fill="#17181a"/><text class="note" x="116" y="80" style="fill:#4a4c4f">closed-loop insulin</text>
+      <circle cx="140" cy="140" r="4.5" fill="#17181a"/><text class="note" x="152" y="144" style="fill:#4a4c4f">insulin titration, Rx renewal</text>
+      <rect x="450" y="36" width="190" height="52" rx="4" fill="none" stroke="#797b7e" stroke-dasharray="4 4"/>
+      <text class="note" x="545" y="67" text-anchor="middle" style="fill:#797b7e">Level 5: empty</text>
+    </svg>
+    <figcaption><span class="meta">Fig. 3</span>Where today’s products sit. Nothing is in the top right.</figcaption>
+  </figure>
+
+  <p>The big jump is from Level 2 to Level 3. At Level 2 a human checks every output. At Level 3 a human only checks when the system asks them to, which means a Level 3 system has to know when it doesn’t know. The rest of this piece works out what it would take for a clinician to stop checking.</p>
+
+  <h2>The bar</h2>
+  <p>Start with how often doctors get it right. Studies generally put the diagnostic error rate around 10 to 15%. A 2023 Johns Hopkins estimate found about 11% of diagnoses of serious conditions are wrong on average, and some, like stroke, get missed far more often. In the US that adds up to roughly 800,000 deaths or permanent disabilities a year.<sup><a href="#s6">6</a></sup> So today’s care runs at about one nine: roughly 90% right.</p>
+
+  <p>A system people would trust on its own has to be clearly better than that, and I’d set two numbers.</p>
+
+  <figure>
+    <table class="grid" aria-label="The bar">
+      <thead><tr><th scope="col">Decision</th><th scope="col">Pass if</th><th scope="col">Against doctors</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Everyday diagnosis and treatment</strong></td><td>About 99% right</td><td>One more nine, about 10x fewer errors</td></tr>
+        <tr><td><strong>Dangerous conditions</strong>: heart attack, stroke, sepsis, and others where a miss kills</td><td>At least 99.9% caught</td><td>Two more nines, about 100x fewer misses</td></tr>
+      </tbody>
+    </table>
+    <figcaption><span class="meta">Fig. 4</span>The bar. A handoff to a human counts as a catch. A wrong guess doesn’t.</figcaption>
+  </figure>
+
+  <p>10x is roughly the size of jump that would get people to trust a system on its own. Dangerous conditions get 100x because those are the misses that kill people, and they’re where doctors miss most. No system will be right about everything, so the way to catch 99.9% is to say “I’m not sure, see a human” instead of guessing.</p>
+
+  <p>A machine needs a higher standard than a doctor because a doctor’s mistakes are spread out. They make different mistakes on different days, and colleagues catch some of them. An autonomous system makes the same mistake on every patient who looks like the last one, and at Level 4 nobody’s checking.</p>
+
+  <h2>The tests</h2>
+  <p>Accuracy alone isn’t enough, though. A system can hit 99% on a test set and still fail in ways the average hides. Going through the clinical literature and regulatory precedent, I land on five more things a system has to do. Consistency is a rate with a high floor: the same patient should get the same decision at least 99.9% of the time, because when one patient gets two answers, one of them is wrong and nobody can tell which. Auditability and tunability are pass or fail: the reason a system gives either caused its decision or it didn’t, and a change either does what it says or you find out afterward what it did. You can’t test your way to those one patient at a time, so they have to come from how the system is built.</p>
+
+  <h3>Consistent</h3>
+  <p>The same patient gets the same decision, however their chart is written. Medicine doesn’t manage this today: decades of Dartmouth research found that a lot of the variation in care can’t be explained by how sick patients are or what they prefer.<sup><a href="#s7">7</a></sup> Europe’s AI Act now writes the bar into law: high-risk systems have to perform consistently for their whole lifecycle.<sup><a href="#s8">8</a></sup></p>
+
+  <h3>Auditable</h3>
+  <p>The reason the system gives is the reason it acted. If it asks a patient a question, it should be able to say exactly what about that patient triggered the question and how each possible answer changes what happens next. US law already asks for this: software only stays outside FDA device rules if a clinician can independently review the basis for what it recommends.<sup><a href="#s9">9</a></sup></p>
+
+  <p>Epic’s sepsis model shows what goes wrong when nobody can check the work. It’s built into Epic’s health record and is supposed to warn clinicians when a hospitalized patient is developing sepsis, where catching it early is what saves lives. It ran in hundreds of US hospitals, and outside researchers had no way to see how well it actually worked. When Michigan finally tested it independently, it missed two thirds of sepsis cases while alerting on nearly one in five patients.<sup><a href="#s10">10</a></sup></p>
+
+  <h3>Tunable</h3>
+  <p>A change does exactly what it says and nothing else. If a recommendation needs to be switched off, switching it off should be a simple, reproducible operation. Michigan ran into this too. In April 2020, COVID changed the mix of patients coming in, the sepsis model started throwing false alarms, and the hospital had to shut it off.<sup><a href="#s11">11</a></sup> Switching it off was the only control the hospital had. FDA’s answer is the predetermined change control plan, which makes developers spell out which changes they’ll make, and how, before they make them.<sup><a href="#s12">12</a></sup></p>
+
+  <figure>
+    <svg viewBox="0 0 680 200" role="img" aria-label="Timeline of the Epic sepsis model: deployed widely before 2020, switched off at Michigan in April 2020 as COVID shifted the patient mix, and found in June 2021 to miss 67 percent of sepsis cases.">
+      <line x1="40" y1="80" x2="640" y2="80" stroke="#d3d2ce" stroke-width="1"/>
+
+      <circle cx="120" cy="80" r="4.5" fill="#17181a"/>
+      <text class="lbl" x="120" y="56" text-anchor="middle">BEFORE 2020</text>
+      <text class="ser" x="120" y="116" text-anchor="middle">Deployed widely</text>
+      <text class="note" x="120" y="138" text-anchor="middle">Hundreds of US hospitals,</text>
+      <text class="note" x="120" y="156" text-anchor="middle">on the vendor’s own numbers</text>
+
+      <circle cx="340" cy="80" r="5" fill="#3c5c46"/>
+      <text class="lbl" x="340" y="56" text-anchor="middle">APRIL 2020</text>
+      <text class="ser" x="340" y="116" text-anchor="middle">Switched off</text>
+      <text class="note" x="340" y="138" text-anchor="middle">COVID shifts the patient mix</text>
+      <text class="note" x="340" y="156" text-anchor="middle">and false alarms pile up</text>
+
+      <circle cx="560" cy="80" r="4.5" fill="#17181a"/>
+      <text class="lbl" x="560" y="56" text-anchor="middle">JUNE 2021</text>
+      <text class="ser" x="560" y="116" text-anchor="middle">Tested independently</text>
+      <text class="note" x="560" y="138" text-anchor="middle">Misses 67% of sepsis cases,</text>
+      <text class="note" x="560" y="156" text-anchor="middle">alerts on 18% of patients</text>
+    </svg>
+    <figcaption><span class="meta">Fig. 5</span>One model, two failures. Nobody outside could check its work, and when it drifted the only control was the off switch.</figcaption>
+  </figure>
+
+  <h3>Knows its limits</h3>
+  <p>The system hands off to a clinician when a case is outside what it can do. This is the Level 3 requirement, and the bar depends on it. If you aren’t perfect, the only way to catch 99.9% of dangerous conditions is to know which cases you might get wrong.</p>
+
+  <h3>Broad</h3>
+  <p>The system handles patients it hasn’t seen, and stays right while doing it. Real patients don’t write like exam questions. MIT researchers added typos, extra spaces and casual language to patient messages, and LLMs got more likely to tell patients to manage at home when they needed to be seen. Human clinicians reading the same messages weren’t thrown off.<sup><a href="#s13">13</a></sup> If a typo can break a system, it can’t safely handle the next patient it hasn’t seen. This is the Level 5 requirement.</p>
+
+  <figure>
+    <table class="grid" aria-label="What a system has to do before a clinician can stop checking it">
+      <thead><tr><th scope="col">Requirement</th><th scope="col">What has to be true</th><th scope="col">How you’d check</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Accurate</strong></td><td>99% right; 99.9% of dangerous conditions caught or handed off</td><td>Patients with known right answers</td></tr>
+        <tr><td><strong>Consistent</strong></td><td>The same patient gets the same decision at least 99.9% of the time, however the chart is written</td><td>Rewrite each patient many ways, keeping every fact</td></tr>
+        <tr><td><strong>Auditable</strong></td><td>Every decision traces to the facts and rules that produced it, and nothing outside them can change it</td><td>Add something irrelevant and see if the decision moves; remove a cited fact and see if it changes the way the reason says it should</td></tr>
+        <tr><td><strong>Tunable</strong></td><td>A change does exactly what it says, and you can say in advance which patients it affects</td><td>Make a change and compare every decision before and after</td></tr>
+        <tr><td><strong>Knows its limits</strong></td><td>It hands off instead of guessing, so it meets the bar on every case it keeps</td><td>Mix in patients outside its scope, with missing facts, or with a dangerous condition</td></tr>
+        <tr><td><strong>Broad</strong></td><td>It holds all of the above on patients it hasn’t seen, written the way real patients write</td><td>Messy real-world messages and new conditions in its domain</td></tr>
+      </tbody>
+    </table>
+    <figcaption><span class="meta">Fig. 6</span>What a system has to do before a clinician can stop checking it. The other pieces are graded against it.</figcaption>
+  </figure>
+
+  <p>The engine also needs something to run on. The knowledge behind it has to be correct, meaning it reflects what actually works. It has to be representative, so the 99% holds for every group of patients and not just on average. It has to be current, updating when the evidence does. And it has to have outcomes, linking each decision to what happened next. No existing source meets all four, and we get into why in <a class="doc" href="#part-2">The data</a>.</p>
+
+  <h2>One idea underneath</h2>
+  <p>Put the engine tests side by side and they turn out to be one requirement described a few different ways. When a good doctor sees a patient, they build one picture of that patient: a 55 year old man, diabetic, blood pressure still high on a full dose of lisinopril. Everything else gets read off that picture. The recommendation comes from it, so a second description of the same man gets the same recommendation (consistency). The explanation describes it, so asking “why?” tells you something true (auditability). A new protocol changes one step in how the picture becomes a decision, and nothing else (tunability).</p>
+
+  <p>I’ll call this property <strong>coherence</strong>: every output a system produces, whether an answer, a reason, or a response to a new rule, is read off one picture of the patient and one set of rules for acting on it. Coherence is what makes a doctor trustworthy beyond their exam scores. If your doctor gave you one reason and acted on another, you’d stop believing anything they told you about themselves, and you’d be right to.</p>
+
+  <p>Scores go up every year, so what I want to know about any engine is whether anything in its design makes it meet these tests. The industry has bet on a language model for the engine, so in <em>LLMs as the reasoning engine</em> we test whether one ever could. Then in <em>Other systems</em> we ask the same of everything else.</p>
+
+</section>
+
+<section class="part" id="part-2" data-title="The data" data-dek="Every engine runs on existing medical knowledge, which is in worse shape than most people assume. No existing source records decisions together with their outcomes.">
+  <h2>The data</h2>
+  <p>Most of the argument about clinical AI is about the engine. In <a class="doc" href="#part-1">The task</a> we set out what an engine has to do, in <em>LLMs as the reasoning engine</em> and <em>Other systems</em> we tested the engines that exist, and in <em>A proposed architecture</em> I’ll propose one. But every engine runs on medical knowledge, whether it’s trained on it or has it written in as rules. Even a perfect engine is only as good as what it learns from, and I think this is the harder problem.</p>
+
+
+  <p>I like to break medical knowledge down backwards, in layers. Somewhere there’s a perfect understanding of medicine: for any given patient, given their genetics, environment and current health, there’s an optimal path to the best outcome. Call that <span class="mk"><i>mk</i><sub>perfect</sub></span>. Inside it is <span class="mk"><i>mk</i><sub>understood</sub></span>, everything humans collectively understand today. Think of the fog of war in Age of Empires, where a few people have seen a few parts of the map. Inside that is <span class="mk"><i>mk</i><sub>written</sub></span>, the well-trodden slice that’s been codified into guidelines, textbooks and the EHR.</p>
+
+  <figure>
+    <svg viewBox="0 0 720 340" role="img" aria-label="Three nested circles. The largest is mk-perfect, the best path for every patient. Inside it is mk-understood, everything humans collectively understand today. The smallest, highlighted, is mk-written: guidelines, textbooks and the EHR, which is what AI trains on.">
+      <g fill="none" stroke-width="1">
+        <circle cx="260" cy="175" r="150" stroke="#a9aaa8"/>
+        <circle cx="260" cy="230" r="95" stroke="#a9aaa8"/>
+        <circle cx="260" cy="275" r="50" stroke="#3c5c46" stroke-width="1.6"/>
+      </g>
+      <g stroke="#d3d2ce" stroke-width="1">
+        <line x1="300" y1="60" x2="460" y2="60"/>
+        <line x1="300" y1="165" x2="460" y2="165"/>
+        <line x1="285" y1="290" x2="460" y2="290"/>
+      </g>
+      <circle cx="300" cy="60" r="3" fill="#17181a"/>
+      <circle cx="300" cy="165" r="3" fill="#17181a"/>
+      <circle cx="285" cy="290" r="3" fill="#3c5c46"/>
+
+      <text class="ser" x="472" y="58"><tspan font-style="italic">mk</tspan><tspan dy="5" font-size="0.68em">perfect</tspan></text>
+      <text class="note" x="472" y="78">The best path for every patient</text>
+
+      <text class="ser" x="472" y="163"><tspan font-style="italic">mk</tspan><tspan dy="5" font-size="0.68em">understood</tspan></text>
+      <text class="note" x="472" y="183">Everything humans collectively</text>
+      <text class="note" x="472" y="201">understand today</text>
+
+      <text class="ser" x="472" y="288"><tspan font-style="italic">mk</tspan><tspan dy="5" font-size="0.68em">written</tspan></text>
+      <text class="note" x="472" y="308">Guidelines, textbooks, the EHR</text>
+    </svg>
+    <figcaption><span class="meta">Fig. 7</span>Layers of medical knowledge. AI gets trained on the smallest circle.</figcaption>
+  </figure>
+
+  <p>When I interview promising young engineers and Silicon Valley VCs, I like to ask them about this. Almost all of them believe we could train AI on <span class="mk"><i>mk</i><sub>written</sub></span> today and it would be close enough to <span class="mk"><i>mk</i><sub>understood</sub></span> to beat any human doctor. That’s an unhinged premise. Truly unhinged. <span class="mk"><i>mk</i><sub>written</sub></span> is riddled with misinformation and bias, and anything built on top of it inherits both, however good the architecture is.</p>
+
+  <p>For context, I’ve built AI systems on some of the best EHR data in the world, including Mayo Clinic’s and the NHS’s, and I’ve built computational systems on top of guidelines. I’ve seen this data. It’s a useful starting point, but that’s all it is. Even the best of <span class="mk"><i>mk</i><sub>written</sub></span> gets overturned. When Vinay Prasad’s team went through ten years of the New England Journal of Medicine and pulled every study that tested something doctors were already doing, about 40% found the standard practice didn’t work.<sup><a href="#s14">14</a></sup> Bias gets in the same way. A widely used commercial algorithm picked patients for extra care by predicting their healthcare costs. Less money gets spent on Black patients with the same needs, so the algorithm learned they were healthier, and the number of Black patients flagged for extra care fell by more than half.<sup><a href="#s15">15</a></sup></p>
+
+  <p>Back in <a class="doc" href="#part-1">The task</a> we listed four things the knowledge behind a system has to be. Correct: it reflects what actually works. Representative: it covers the patients the system will see. Current: it updates when the evidence does. And it has outcomes, so each decision is linked to what happened next. Here’s how the sources people use today stack up.</p>
+
+  <figure>
+    <table class="grid" aria-label="Data sources graded against the knowledge requirements">
+      <thead><tr><th scope="col">Source</th><th scope="col">Correct</th><th scope="col">Representative</th><th scope="col">Current</th><th scope="col">Has outcomes</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Guidelines</strong></td><td>Often reversed</td><td>Built on trials that exclude many patients</td><td>Years behind</td><td>No</td></tr>
+        <tr><td><strong>Trials and literature</strong></td><td>The best we have</td><td>Narrow inclusion criteria</td><td>Slow</td><td>For trial patients only</td></tr>
+        <tr><td><strong>EHR</strong></td><td>Records what was done, not what should have been</td><td>Only people with access to care</td><td>Yes</td><td>Lost when patients change health systems</td></tr>
+        <tr><td><strong>Claims</strong></td><td>Billing, not clinical detail</td><td>Cost stands in for need</td><td>Lagged</td><td>Indirectly</td></tr>
+        <tr><td><strong>Wearables and patient reports</strong></td><td>Noisy</td><td>Skews toward healthier, wealthier users</td><td>Continuous</td><td>Some</td></tr>
+      </tbody>
+    </table>
+    <figcaption><span class="meta">Fig. 8</span>No source passes all four, and none records decisions made under a known policy together with what happened next.</figcaption>
+  </figure>
+
+  <p>People have tried to learn decisions straight from the record. The most ambitious attempt was the “AI Clinician” for sepsis, which learned treatment decisions from what ICU clinicians had done and what happened to their patients.<sup><a href="#s16">16</a></sup> It was a serious attempt, and its critics showed the results were confounded: sicker patients got more treatment and did worse, and the records couldn’t separate the two. Records show what was done, and they can’t tell you whether something else would have worked better.</p>
+
+  <p>So the missing data is decisions made under a known policy, linked to what happened next. No existing source has it, and more EHR data won’t create it, because the record can’t tell you why a decision was made. The only way I know to get it is to deploy a system that decides by known rules and records what happens at follow-up. In <em>A proposed architecture</em> this is the outcome log, and it’s why the plan there starts in one domain and grows from the data it collects.</p>
+
+</section>
+
+
+  <nav class="part-nav part-nav-bottom" aria-label="Other pieces"></nav>
+
+  <footer>
+    <h2>Sources</h2>
+    <ol class="sources">
+      <li id="s1"><a href="https://doi.org/10.1016/S2589-7500(20)30187-4">Bitterman, Aerts and Mak, Approaching autonomy in medical artificial intelligence, Lancet Digital Health (2020)</a></li>
+      <li id="s2">Festor et al., Levels of autonomy and safety assurance for AI-based clinical decision systems, SAFECOMP (2021)</li>
+      <li id="s3">Health Affairs Forefront, a five-level path to autonomous care (June 2024)</li>
+      <li id="s4">Madan, Fast Company (September 2026)</li>
+      <li id="s5"><a href="https://innolitics.com/articles/updoc-fda-cleared-ai-agent/">Innolitics, First FDA-cleared AI agent and LLM-enabled device confirmed (UpDoc, K253281)</a></li>
+      <li id="s6"><a href="https://doi.org/10.1136/bmjqs-2021-014130">Newman-Toker et al., Burden of serious harms from diagnostic error in the USA, BMJ Quality &amp; Safety (2023)</a></li>
+      <li id="s7"><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC1124450">Wennberg, Unwarranted variations in healthcare delivery, BMJ (2002)</a></li>
+      <li id="s8"><a href="https://arxiv.org/pdf/2604.03254">Is your AI model accurate enough? The EU AI Act’s accuracy requirement, Article 15</a></li>
+      <li id="s9"><a href="https://www.fda.gov/media/109618/download">FDA, Clinical Decision Support Software, final guidance (Jan 2026)</a></li>
+      <li id="s10"><a href="https://www.michiganmedicine.org/lab-report/popular-sepsis-prediction-tool-less-accurate-than-claimed">Michigan Medicine, Popular sepsis prediction tool less accurate than claimed (Wong et al., JAMA Internal Medicine, 2021)</a></li>
+      <li id="s11"><a href="https://www.pubmed.gov/34260843/">Finlayson et al., The clinician and dataset shift in artificial intelligence, NEJM (2021)</a></li>
+      <li id="s12"><a href="https://www.foley.com/insights/publications/2025/01/fda-final-guidance-ai-device-software-predetermined-change-control-plan/">Foley &amp; Lardner, FDA’s final guidance for predetermined change control plans (Dec 2024)</a></li>
+      <li id="s13"><a href="https://news.mit.edu/2025/llms-factor-unrelated-information-when-recommending-medical-treatments-0623">MIT News, LLMs factor in unrelated information when recommending medical treatments (2025)</a></li>
+      <li id="s14"><a href="https://www.eurekalert.org/news-releases/724095">Prasad et al., A decade of reversal: an analysis of 146 contradicted medical practices, Mayo Clinic Proceedings (2013)</a></li>
+      <li id="s15"><a href="https://chmi.berkeley.edu/news/dissecting-racial-bias-in-an-algorithm-used-to-manage-the-health-of-populations">Obermeyer et al., Dissecting racial bias in an algorithm used to manage the health of populations, Science (2019)</a></li>
+      <li id="s16"><a href="https://doi.org/10.1038/s41591-018-0213-5">Komorowski et al., The Artificial Intelligence Clinician learns optimal treatment strategies for sepsis in intensive care, Nature Medicine (2018)</a></li>
+    </ol>
+  </footer>
+</main>
+<script>
+(() => {
+  const canvas = document.getElementById('hero-map');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const PAPER = '#e9e8e5', INK1 = '#17181a', INK2 = '#4a4c4f', INK3 = '#797b7e', GREEN = '#3c5c46';
+  const MONO = 'ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace';
+  const SERIF = '"Newsreader", Georgia, serif';
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Care map: nodes in normalized coordinates. kind: s = start, w = waypoint, d = decision.
+  const NODES = {
+    in1:  { x: 0.03, y: 0.26, kind: 's', label: 'Intake' },
+    in2:  { x: 0.03, y: 0.72, kind: 's', label: 'Intake' },
+    hist: { x: 0.19, y: 0.12, kind: 'w', label: 'History' },
+    tri:  { x: 0.20, y: 0.46, kind: 'w', label: 'Triage' },
+    vit:  { x: 0.19, y: 0.86, kind: 'w', label: 'Vitals' },
+    labs: { x: 0.38, y: 0.27, kind: 'w', label: 'Labs' },
+    ecg:  { x: 0.40, y: 0.62, kind: 'w', label: 'ECG' },
+    meds: { x: 0.37, y: 0.90, kind: 'w', label: 'Med list' },
+    img:  { x: 0.57, y: 0.12, kind: 'w', label: 'Imaging' },
+    cons: { x: 0.58, y: 0.47, kind: 'w', label: 'Consult' },
+    phar: { x: 0.56, y: 0.80, kind: 'w', label: 'Pharmacy' },
+    rev:  { x: 0.75, y: 0.30, kind: 'w', label: 'Review' },
+    gdl:  { x: 0.76, y: 0.66, kind: 'w', label: 'Guideline' },
+    admit:{ x: 0.95, y: 0.11, kind: 'd', label: 'Admit' },
+    treat:{ x: 0.96, y: 0.39, kind: 'd', label: 'Treat' },
+    disc: { x: 0.95, y: 0.64, kind: 'd', label: 'Discharge' },
+    refer:{ x: 0.96, y: 0.90, kind: 'd', label: 'Refer' }
+  };
+  const EDGES = [
+    ['in1','hist'],['in1','tri'],['in2','tri'],['in2','vit'],
+    ['hist','labs'],['hist','img'],['tri','labs'],['tri','ecg'],['tri','cons'],['vit','ecg'],['vit','meds'],
+    ['labs','img'],['labs','cons'],['ecg','cons'],['ecg','phar'],['meds','phar'],
+    ['img','admit'],['img','rev'],['cons','rev'],['cons','gdl'],['phar','gdl'],['phar','refer'],
+    ['rev','admit'],['rev','treat'],['rev','disc'],['gdl','treat'],['gdl','disc'],['gdl','refer']
+  ];
+  const DISTRICTS = [
+    { x: 0.10, y: 0.56, t: 'Emergency' }, { x: 0.30, y: 0.06, t: 'Pathology' },
+    { x: 0.47, y: 0.40, t: 'Cardiology' }, { x: 0.46, y: 0.98, t: 'Outpatient' },
+    { x: 0.67, y: 0.22, t: 'Radiology' }, { x: 0.86, y: 0.52, t: 'Wards' }
+  ];
+
+  function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  let W = 0, H = 0, DPR = 1, mapLayer, fogLayer, fctx, brush, pos = {}, out = {}, routes = {};
+  const R = () => Math.max(30, Math.min(52, W * 0.032));
+
+  // Octilinear route: straight along the dominant axis, one 45-degree run in the middle.
+  function route(a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, adx = Math.abs(dx), ady = Math.abs(dy);
+    const pts = [a];
+    if (adx >= ady) {
+      const run = (adx - ady) / 2, sx = Math.sign(dx);
+      pts.push({ x: a.x + sx * run, y: a.y }, { x: b.x - sx * run, y: b.y });
+    } else {
+      const run = (ady - adx) / 2, sy = Math.sign(dy);
+      pts.push({ x: a.x, y: a.y + sy * run }, { x: b.x, y: b.y - sy * run });
+    }
+    pts.push(b);
+    let len = 0; const cum = [0];
+    for (let i = 1; i < pts.length; i++) { len += Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y); cum.push(len); }
+    return { pts, cum, len };
+  }
+  function at(r, d) {
+    let i = 1; while (i < r.cum.length - 1 && r.cum[i] < d) i++;
+    const s = (d - r.cum[i-1]) / Math.max(1e-6, r.cum[i] - r.cum[i-1]);
+    const p = r.pts[i-1], q = r.pts[i];
+    return { x: p.x + (q.x - p.x) * s, y: p.y + (q.y - p.y) * s };
+  }
+
+  function build() {
+    const rect = canvas.getBoundingClientRect();
+    W = Math.round(rect.width); H = Math.round(rect.height); DPR = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    const padX = Math.max(26, W * 0.035), padT = H * 0.16, padB = H * 0.22;
+    pos = {}; out = {}; routes = {};
+    for (const k in NODES) pos[k] = { x: padX + NODES[k].x * (W - 2 * padX), y: padT + NODES[k].y * (H - padT - padB) };
+    for (const [a, b] of EDGES) { (out[a] = out[a] || []).push(b); routes[a + '>' + b] = route(pos[a], pos[b]); }
+
+    mapLayer = document.createElement('canvas'); mapLayer.width = W * DPR; mapLayer.height = H * DPR;
+    const m = mapLayer.getContext('2d'); m.scale(DPR, DPR);
+    const rand = rng(7);
+    m.fillStyle = PAPER; m.fillRect(0, 0, W, H);
+
+    // river
+    m.strokeStyle = 'rgba(60,92,70,0.12)'; m.lineWidth = Math.max(10, W * 0.009); m.lineCap = 'round';
+    m.beginPath(); m.moveTo(W * 0.28, -10);
+    m.bezierCurveTo(W * 0.22, H * 0.4, W * 0.52, H * 0.45, W * 0.47, H * 0.75);
+    m.bezierCurveTo(W * 0.44, H * 0.95, W * 0.6, H * 1.0, W * 0.66, H + 10); m.stroke();
+
+    // parks
+    m.fillStyle = 'rgba(60,92,70,0.10)';
+    for (let i = 0; i < 9; i++) { const x = rand() * W, y = rand() * H, w = 30 + rand() * 70, h = 20 + rand() * 46; m.fillRect(x, y, w, h); }
+
+    // side streets: jittered grid
+    m.strokeStyle = 'rgba(23,24,26,0.10)'; m.lineWidth = 0.6;
+    for (let x = rand() * 40; x < W; x += 34 + rand() * 40) { const j = (rand() - 0.5) * 30; m.beginPath(); m.moveTo(x, 0); m.lineTo(x + j, H); m.stroke(); }
+    for (let y = rand() * 30; y < H; y += 26 + rand() * 34) { const j = (rand() - 0.5) * 24; m.beginPath(); m.moveTo(0, y); m.lineTo(W, y + j); m.stroke(); }
+    m.strokeStyle = 'rgba(23,24,26,0.07)';
+    for (let i = 0; i < 14; i++) { const x = rand() * W, y = rand() * H, a = rand() * Math.PI, l = 60 + rand() * 160; m.beginPath(); m.moveTo(x, y); m.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); m.stroke(); }
+
+    // district names
+    m.fillStyle = 'rgba(23,24,26,0.20)'; m.textAlign = 'center'; m.textBaseline = 'middle';
+    m.font = 'italic 500 ' + Math.round(Math.max(13, Math.min(19, W * 0.013))) + 'px ' + SERIF;
+    for (const d of DISTRICTS) m.fillText(d.t, padX + d.x * (W - 2 * padX), padT + d.y * (H - padT - padB));
+
+    // routes: paper casing, then ink
+    m.lineJoin = 'round'; m.lineCap = 'round';
+    for (const pass of [[PAPER, 3.5], [INK2, 0.9]]) {
+      m.strokeStyle = pass[0]; m.lineWidth = pass[1];
+      for (const k in routes) { const p = routes[k].pts; m.beginPath(); m.moveTo(p[0].x, p[0].y); for (let i = 1; i < p.length; i++) m.lineTo(p[i].x, p[i].y); m.stroke(); }
+    }
+
+    // stations and labels
+    const fs = W < 600 ? 8.5 : 10;
+    m.font = fs + 'px ' + MONO; m.textBaseline = 'alphabetic';
+    for (const k in NODES) {
+      const n = NODES[k], p = pos[k];
+      if (n.kind === 'd') {
+        m.fillStyle = INK1; m.beginPath(); m.moveTo(p.x, p.y - 7); m.lineTo(p.x + 7, p.y); m.lineTo(p.x, p.y + 7); m.lineTo(p.x - 7, p.y); m.closePath(); m.fill();
+        m.textAlign = 'right'; m.fillStyle = INK3; m.fillText('DECISION', p.x - 12, p.y - 3);
+        m.fillStyle = INK1; m.fillText(n.label.toUpperCase(), p.x - 12, p.y + fs + 1);
+      } else {
+        m.fillStyle = PAPER; m.strokeStyle = INK1; m.lineWidth = 1.1;
+        m.beginPath(); m.arc(p.x, p.y, 3.5, 0, Math.PI * 2); m.fill(); m.stroke();
+        m.textAlign = n.kind === 's' ? 'left' : 'center'; m.fillStyle = INK2;
+        m.fillText(n.label.toUpperCase(), p.x + (n.kind === 's' ? -2 : 0), p.y - 11);
+      }
+    }
+
+    fogLayer = document.createElement('canvas'); fogLayer.width = W * DPR; fogLayer.height = H * DPR;
+    fctx = fogLayer.getContext('2d'); fctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    brush = document.createElement('canvas'); brush.width = brush.height = 128;
+    const b = brush.getContext('2d'), g = b.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.62, 'rgba(0,0,0,0.97)'); g.addColorStop(0.8, 'rgba(0,0,0,0.6)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    b.fillStyle = g; b.fillRect(0, 0, 128, 128);
+  }
+
+  // Agents
+  const BLINK = 1.1, FADE = 0.45;
+  let agents = [], pending = [];
+  const target = () => Math.max(4, Math.min(11, Math.round(W / 140)));
+  function spawn(now) {
+    const start = Math.random() < 0.5 ? 'in1' : 'in2';
+    const a = { node: start, edge: null, d: 0, x: pos[start].x, y: pos[start].y, state: 'drive', t: now, speed: 0.85 + Math.random() * 0.4 };
+    next(a); agents.push(a);
+  }
+  function next(a) {
+    const opts = out[a.node];
+    const to = opts[Math.floor(Math.random() * opts.length)];
+    a.edge = routes[a.node + '>' + to]; a.to = to; a.d = 0;
+  }
+  function step(a, dt, now) {
+    if (a.state === 'drive') {
+      a.d += dt * a.speed * Math.max(55, W * 0.05);
+      if (a.d >= a.edge.len) {
+        a.node = a.to; const p = pos[a.node]; a.x = p.x; a.y = p.y;
+        if (NODES[a.node].kind === 'd') { a.state = 'blink'; a.t = now; }
+        else next(a);
+      } else { const p = at(a.edge, a.d); a.x = p.x; a.y = p.y; }
+    } else if (a.state === 'blink' && now - a.t > BLINK) { a.state = 'fade'; a.t = now; }
+    else if (a.state === 'fade' && now - a.t > FADE) { a.state = 'gone'; a.t = now; }
+  }
+
+  function draw(now) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.drawImage(mapLayer, 0, 0, W, H);
+
+    // fog, with a hole punched around each agent
+    fctx.globalCompositeOperation = 'source-over'; fctx.globalAlpha = 1;
+    fctx.clearRect(0, 0, W, H); fctx.fillStyle = 'rgba(224,223,219,0.994)'; fctx.fillRect(0, 0, W, H);
+    fctx.globalCompositeOperation = 'destination-out';
+    const r = R();
+    for (const a of agents) {
+      let s = 1;
+      if (a.state === 'fade') s = 1 - (now - a.t) / FADE; else if (a.state === 'gone') s = 0;
+      if (s > 0) { const rr = r * (0.3 + 0.7 * s); fctx.globalAlpha = s; fctx.drawImage(brush, a.x - rr, a.y - rr, rr * 2, rr * 2); }
+    }
+    ctx.drawImage(fogLayer, 0, 0, W, H);
+
+    // decisions stay faintly visible through the fog, like destinations on a sat-nav
+    ctx.strokeStyle = 'rgba(23,24,26,0.35)'; ctx.lineWidth = 1;
+    for (const k in NODES) if (NODES[k].kind === 'd') {
+      const p = pos[k]; ctx.beginPath(); ctx.moveTo(p.x, p.y - 7); ctx.lineTo(p.x + 7, p.y); ctx.lineTo(p.x, p.y + 7); ctx.lineTo(p.x - 7, p.y); ctx.closePath(); ctx.stroke();
+    }
+
+    // agents
+    for (const a of agents) {
+      if (a.state === 'gone') continue;
+      let on = true, alpha = 1;
+      if (a.state === 'blink') {
+        const t = now - a.t; on = Math.floor(t / 0.14) % 2 === 0;
+        const ring = t / BLINK; ctx.strokeStyle = 'rgba(60,92,70,' + (0.6 * (1 - ring)) + ')'; ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(a.x, a.y, 7 + ring * 22, 0, Math.PI * 2); ctx.stroke();
+      } else if (a.state === 'fade') { on = false; }
+      if (!on) continue;
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = PAPER; ctx.beginPath(); ctx.arc(a.x, a.y, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = GREEN; ctx.beginPath(); ctx.arc(a.x, a.y, 3.4, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  let last = 0, running = false, visible = true, raf = 0;
+  function frame(ms) {
+    const now = ms / 1000, dt = Math.min(0.05, last ? now - last : 0); last = now;
+    for (const a of agents) step(a, dt, now);
+    agents = agents.filter(a => a.state !== 'gone');
+    pending = pending.filter(t => { if (t <= now) { spawn(now); return false; } return true; });
+    const live = agents.filter(a => a.state === 'drive' || a.state === 'blink').length;
+    for (let i = live + pending.length; i < target(); i++) pending.push(now + 0.3 + Math.random() * 1.6);
+    draw(now);
+    raf = requestAnimationFrame(frame);
+  }
+  function start() { if (running || reduce) return; running = true; last = 0; raf = requestAnimationFrame(frame); }
+  function stop() { running = false; cancelAnimationFrame(raf); }
+
+  function init() {
+    build();
+    agents = []; pending = [];
+    const now = performance.now() / 1000;
+    // seed agents part-way along their routes so the first frame isn't empty
+    for (let i = 0; i < target(); i++) {
+      spawn(now);
+      const a = agents[agents.length - 1], hops = Math.floor(Math.random() * 3);
+      for (let h = 0; h < hops && NODES[a.to].kind !== 'd'; h++) { a.node = a.to; next(a); }
+      a.d = Math.random() * a.edge.len; const p = at(a.edge, a.d); a.x = p.x; a.y = p.y;
+    }
+    draw(now);
+  }
+
+  init();
+  let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if (Math.round(canvas.getBoundingClientRect().width) !== W) init(); }, 150); }).observe(canvas);
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; visible ? start() : stop(); }).observe(canvas);
+  document.addEventListener('visibilitychange', () => document.hidden ? stop() : (visible && start()));
+  if (document.fonts) document.fonts.ready.then(() => { build(); draw(performance.now() / 1000); });
+})();
+</script>
+<script>
+(() => {
+  const parts = [...document.querySelectorAll('section.part')];
+  if (!parts.length) return;
+  const body = document.body, main = document.getElementById('article');
+  const cardsEl = document.querySelector('.parts-index .cards');
+  const navTop = document.querySelector('.part-nav-top'), navBottom = document.querySelector('.part-nav-bottom');
+  const ROMAN = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+  const N = parts.length;
+  const info = parts.map((s, i) => {
+    const words = s.textContent.trim().split(/\s+/).length;
+    const figs = s.querySelectorAll('figure').length;
+    return { i, id: s.id, title: s.dataset.title, dek: s.dataset.dek,
+             mins: Math.max(1, Math.round(words / 230)), figs };
+  });
+
+  // a tiny route: one station per part, this part's agent in green, a decision at the end
+  function route(i) {
+    const x0 = 5, x1 = 222, step = (x1 - x0) / (N - 1);
+    let g = `<line x1="${x0}" y1="7" x2="232" y2="7" stroke="#a9aaa8" stroke-width="1"/>`;
+    for (let k = 0; k < N; k++) {
+      const x = x0 + k * step;
+      if (k === i) g += `<circle cx="${x}" cy="7" r="4.6" fill="#e9e8e5"/><circle cx="${x}" cy="7" r="3.4" fill="#3c5c46"/>`;
+      else if (k < i) g += `<circle cx="${x}" cy="7" r="2.2" fill="#17181a"/>`;
+      else g += `<circle cx="${x}" cy="7" r="2.4" fill="#e9e8e5" stroke="#797b7e" stroke-width="1"/>`;
+    }
+    g += `<path d="M238 2 L243 7 L238 12 L233 7 Z" fill="#17181a"/>`;
+    return `<svg class="route" viewBox="0 0 246 14" preserveAspectRatio="xMinYMid meet" aria-hidden="true">${g}</svg>`;
+  }
+  function card(p, label) {
+    const figs = p.figs ? `<span class="dot">·</span>${p.figs} figure${p.figs > 1 ? 's' : ''}` : '';
+    return `<a class="card" href="#${p.id}">
+      ${label ? `<div class="meta">${label}</div>` : ''}
+      <h3>${p.title}</h3><p>${p.dek}</p>
+      <div class="card-foot meta"><span>${p.mins} min read${figs}</span><span class="go">&rarr;</span></div></a>`;
+  }
+
+  cardsEl.innerHTML = info.map(p => card(p)).join('');
+  const cards = [...cardsEl.children];
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return;
+      const k = cards.indexOf(e.target);
+      e.target.style.transitionDelay = (k % 3) * 90 + 'ms';
+      e.target.classList.add('in');
+      setTimeout(() => { e.target.style.transitionDelay = ''; }, 900);
+      io.unobserve(e.target);
+    }), { threshold: 0.15 });
+    cards.forEach(c => { c.classList.add('reveal'); io.observe(c); });
+  }
+
+  function show(view, i) {
+    body.classList.remove('view-index', 'view-part', 'view-all');
+    body.classList.add('view-' + view);
+    parts.forEach((s, k) => s.classList.toggle('active', k === i));
+    if (view === 'part') {
+      const prev = info[i - 1], next = info[i + 1];
+      navTop.innerHTML = `<a class="meta" href="#parts">&larr; All pieces</a><span></span>`;
+      navBottom.innerHTML = `<div class="meta">Other pieces</div><div class="others">` +
+        info.filter(p => p.i !== i).map(p => card(p)).join('') + `</div>`;
+      document.title = info[i].title + ' · Towards Self-Driving Healthcare';
+    } else if (view === 'all') {
+      navTop.innerHTML = `<a class="meta" href="#parts">&larr; All pieces</a><span class="meta">Both on one page</span><span></span>`;
+      document.title = 'Towards Self-Driving Healthcare';
+    } else document.title = 'Towards Self-Driving Healthcare';
+  }
+
+  // land on the part's top bar (not the hero, not mid-section)
+  const land = () => window.scrollTo({ top: navTop.getBoundingClientRect().top + scrollY - 28, behavior: 'instant' });
+  // on first load the browser's own jump to the #fragment runs after us; redo ours once it has
+  window.addEventListener('load', () => requestAnimationFrame(() => {
+    if (body.classList.contains('view-part') || location.hash === '#all') land();
+  }));
+
+  function route_() {
+    const h = decodeURIComponent(location.hash.slice(1));
+    const m = /^part-(\d+)$/.exec(h);
+    if (m && +m[1] >= 1 && +m[1] <= N) {
+      show('part', +m[1] - 1);
+      land();
+    } else if (h === 'all') {
+      show('all');
+      land();
+    } else if (h && h !== 'parts' && document.getElementById(h) && main.contains(document.getElementById(h))) {
+      // a link into the essay (a source, a figure): open the part that holds it, unless it's already on screen
+      const el = document.getElementById(h), holder = parts.findIndex(s => s.contains(el));
+      if (body.classList.contains('view-index')) show(holder >= 0 ? 'part' : 'all', holder);
+      else if (holder >= 0 && body.classList.contains('view-part') && !parts[holder].classList.contains('active')) show('part', holder);
+      el.scrollIntoView({ behavior: 'instant', block: 'center' });
+    } else {
+      show('index');
+      if (h === 'parts') document.getElementById('parts').scrollIntoView({ behavior: 'smooth' });
+    }
+  }
+
+  body.classList.add('parts-on');
+  window.addEventListener('hashchange', route_);
+  route_();
+})();
+</script>
+</body>
+</html>
