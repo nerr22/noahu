@@ -286,6 +286,9 @@ section > p {
 }
 
 .pj-item p + p { margin-top: 1rem; }
+.pj-item strong { color: var(--ink); font-weight: 600; }
+.pj-item p a { color: var(--ink); border-bottom: 1px solid var(--ink-4); text-decoration: none; }
+.pj-item p a:hover { color: var(--accent-ink); border-color: var(--accent); }
 
 /* ── the stack: overlapping files with staggered tabs ── */
 .pj-list {

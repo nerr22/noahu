@@ -40,6 +40,7 @@
     'actually-health':     [150, 140],
     'wearables':           [300, 210],
     'hallucination-probe': [470, 120],
+    'world-model-coherence': [335, 95],
     'booksum':             [505, 300],
     'heuristic-tagging':   [360, 365],
     'domain-adapted-lms':  [480, 455],
@@ -59,6 +60,9 @@
     ['heuristic-tagging', 'domain-adapted-lms', 'labeling pipeline'],
     ['domain-adapted-lms', 'hallucination-probe', 'language models'],
     ['booksum', 'hallucination-probe', 'LLMs'],
+    ['world-model-coherence', 'hallucination-probe', 'internals'],
+    ['world-model-coherence', 'actually-health', 'clinical reasoning'],
+    ['world-model-coherence', 'domain-adapted-lms', 'patient language'],
     ['hypergraph', 'abyssinia', 'therapeutics'],
     ['hypergraph', 'domain-adapted-lms', 'biomedical embeddings'],
     ['ehr-imputation', 'wearables', 'biomarkers'],
@@ -463,6 +467,37 @@
         [[30, 189], [95, 174], [205, 140], [330, 80]].map(function (o) {
           return '<circle cx="' + o[0] + '" cy="' + o[1] + '" r="5" fill="' + c + '" stroke="' + ink + '"/>';
         }).join('');
+    },
+
+    // One patient, three write-ups (narrative, chart, patient voice); the
+    // answer holds at A, then flips to C on the third.
+    flip: function (c, ink) {
+      var DUR = '7.5s';
+      function phase(i) {
+        var v = ['1;1;0;0;0;0;1', '0;0;1;1;0;0;0', '0;0;0;0;1;1;0'][i];
+        return '<animate attributeName="opacity" values="' + v + '" keyTimes="0;0.3;0.333;0.633;0.667;0.967;1" dur="' + DUR + '" repeatCount="indefinite"/>';
+      }
+      function bar(x, y, w, fill, op) {
+        return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="6" rx="3" fill="' + fill + '" opacity="' + op + '"/>';
+      }
+      var narrative = '', chart = '', voice = '', k;
+      for (k = 0; k < 7; k++) narrative += bar(52, 62 + k * 20, k === 6 ? 90 : 160 + Math.round(rnd(k + 4) * 30), ink, 0.6);
+      for (k = 0; k < 6; k++) chart += bar(52, 62 + k * 23, 44, ink, 0.9) + bar(110, 62 + k * 23, 40 + Math.round(rnd(k + 11) * 80), ink, 0.5);
+      voice = '<path d="M50,58 h188 a10,10 0 0 1 10,10 v104 a10,10 0 0 1 -10,10 h-150 l-18,16 v-16 h-20 a10,10 0 0 1 -10,-10 v-104 a10,10 0 0 1 10,-10 z" fill="none" stroke="' + ink + '" stroke-opacity="0.7"/>';
+      for (k = 0; k < 5; k++) voice += bar(60, 74 + k * 20, 110 + Math.round(rnd(k + 17) * 60), ink, 0.6);
+      var lbl = function (t) { return '<text x="40" y="38" font-family="ui-monospace, Menlo, monospace" font-size="10" letter-spacing="1.5" fill="' + ink + '">' + t + '</text>'; };
+      var letter = function (t, fill) { return '<text x="320" y="145" text-anchor="middle" font-family="Newsreader, Georgia, serif" font-size="52" font-weight="500" fill="' + fill + '">' + t + '</text>'; };
+      return '<rect x="36" y="48" width="226" height="168" rx="8" fill="' + c + '" fill-opacity="0.06" stroke="' + ink + '" stroke-opacity="0.5"/>' +
+        '<g>' + lbl('NARRATIVE') + narrative + phase(0) + '</g>' +
+        '<g opacity="0">' + lbl('STRUCTURED CHART') + chart + phase(1) + '</g>' +
+        '<g opacity="0">' + lbl('PATIENT VOICE') + voice + phase(2) + '</g>' +
+        '<line x1="268" y1="130" x2="282" y2="130" stroke="' + ink + '" stroke-width="1.5"/>' +
+        '<circle cx="320" cy="130" r="36" fill="none" stroke="' + ink + '" stroke-opacity="0.6"/>' +
+        '<circle cx="320" cy="130" r="36" fill="none" stroke="' + c + '" stroke-width="2" opacity="0">' + phase(2) +
+          '<animate attributeName="r" values="36;36;36;36;36;48;36" keyTimes="0;0.3;0.333;0.633;0.667;0.967;1" dur="' + DUR + '" repeatCount="indefinite"/></circle>' +
+        '<g>' + letter('A', ink) + '<animate attributeName="opacity" values="1;1;0;1" keyTimes="0;0.633;0.667;1" calcMode="discrete" dur="' + DUR + '" repeatCount="indefinite"/></g>' +
+        '<g opacity="0">' + letter('C', c) + '<animate attributeName="opacity" values="0;0;1;0" keyTimes="0;0.633;0.667;1" calcMode="discrete" dur="' + DUR + '" repeatCount="indefinite"/></g>' +
+        '<text x="320" y="200" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" letter-spacing="1.5" fill="' + ink + '">ANSWER</text>';
     },
 
     waves: function (c, ink) {
