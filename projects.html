@@ -61,7 +61,7 @@
             <p>Next step is probably the fine-tuning experiment: fine-tune on the questions the model originally hallucinated, using ground-truth answers as targets, then re-extract activations on those same questions and compare.</p>
           </article>
 
-          <article class="pj-item" id="world-model-coherence" data-area="ai" data-viz="flip">
+          <article class="pj-item" id="world-model-coherence" data-area="ai" data-viz="fan">
             <h2>Investigating the World-Model Coherence of LLMs on Medical Reasoning Tasks</h2>
             <p>If a language model is going to sit inside a clinical decision system, it needs a coherent picture of the patient. The same facts should get the same answer however they're written down. Its explanation should reflect what actually drove the decision. A rule you hand it should change exactly what you asked and nothing else. A good clinician mostly gives you these for free. I wanted to know whether LLMs do.</p>
             <p>I ran three experiments on five models: a frontier model through its API, and four open models (Qwen3 8B and 32B, Llama 3.1 8B, MedGemma 27B) on a rented GPU with fully deterministic inference. Identical input always gets identical output, so any change in the answer has to come from the input.</p>
