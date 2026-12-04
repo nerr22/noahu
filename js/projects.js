@@ -79,11 +79,11 @@
   var ORDER = [
     'wotcher',
     'actually-health',
-    'wearables',
     'world-model-coherence',
     'hallucination-probe',
     'hypergraph',
     'booksum',
+    'wearables',
     'domain-adapted-lms',
     'heuristic-tagging',
     'ehr-imputation',
