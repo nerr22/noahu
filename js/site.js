@@ -42,6 +42,7 @@
           '<li><a href="' + absFromSiteRoot('projects.html') + '" data-nav="projects">Projects</a></li>' +
           '<li><a href="' + absFromSiteRoot('blog/index.html') + '" data-nav="blog">Blog</a></li>' +
           '<li><a href="' + absFromSiteRoot('reading.html') + '" data-nav="reading">Reading</a></li>' +
+          '<li><a href="' + absFromSiteRoot('resources/index.html') + '" data-nav="resources">Resources</a></li>' +
         '</ul>' +
       '</div>' +
       '<div class="nav-foot">' +

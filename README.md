@@ -7,6 +7,7 @@ Static personal site (no build step).
 | `index.html` | Home — intro only |
 | `projects.html` | Work & projects |
 | `reading.html` | Reading list |
+| `resources/` | Resources hub + curated reading lists (e.g. `life-sci-zero-to-hero/`) |
 | `blog/` | Blog index + posts |
 | `css/site.css` | Shared styles |
 | `js/site.js` | Shared nav + footer (edit links in one place) |
@@ -27,4 +28,4 @@ See [blog/README.md](blog/README.md).
 
 ## Deploy
 
-GitHub Actions copies `css/`, `js/`, `blog/`, HTML, `favicon.ico`, and `CNAME` to Pages on pushes to `main`.
+GitHub Actions copies `css/`, `js/`, `blog/`, `resources/`, HTML, `favicon.ico`, and `CNAME` to Pages on pushes to `main`.
