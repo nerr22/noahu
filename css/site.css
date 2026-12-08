@@ -684,6 +684,63 @@ li.book.queue .book-spine {
   margin-top: 0.45rem;
 }
 
+/* ── RESOURCES ── */
+.crumb { color: inherit; text-decoration: none; transition: color 0.15s; }
+.crumb:hover { color: var(--accent-ink); }
+.crumb::before { content: "\2190\00a0"; }
+
+ol.res-list { list-style: none; counter-reset: res; }
+
+li.res {
+  counter-increment: res;
+  position: relative;
+  padding: 1.15rem 0 1.15rem 2.4rem;
+  border-top: 1px solid var(--line);
+}
+
+ol.res-list li.res:last-child { border-bottom: 1px solid var(--line); }
+
+li.res::before {
+  content: counter(res, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 1.42rem;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+
+li.res > a {
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px solid var(--ink-4);
+  transition: color 0.15s, border-color 0.15s;
+}
+
+li.res > a:hover { color: var(--accent-ink); border-color: var(--accent); }
+
+.res-src {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-top: 0.3rem;
+}
+
+.res-note {
+  font-size: 0.95rem;
+  color: var(--ink-2);
+  line-height: 1.55;
+  margin-top: 0.4rem;
+}
+
 /* ── MOBILE ── */
 @media (max-width: 860px) {
   /* Flex column so sticky can pin against full page height. */
