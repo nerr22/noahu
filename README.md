@@ -7,7 +7,7 @@ Static personal site (no build step).
 | `index.html` | Home — intro only |
 | `projects.html` | Work & projects |
 | `reading.html` | Reading list |
-| `resources/` | Resources hub + curated reading lists (e.g. `life-sci-zero-to-hero/`) |
+| `resources/` | Resources hub + curated reading lists (e.g. `lifesci-primer/`) |
 | `blog/` | Blog index + posts |
 | `css/site.css` | Shared styles |
 | `js/site.js` | Shared nav + footer (edit links in one place) |
