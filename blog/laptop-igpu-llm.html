@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beating Intel at Running AI on Intel's Own Chip · Noah Ullman</title>
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/site.css">
+</head>
+<body data-page="blog">
+
+<div class="shell">
+<div id="site-nav"></div>
+<main>
+  <div class="col">
+  <article class="post">
+    <header>
+      <h1>Beating Intel at Running AI on Intel's Own Chip</h1>
+      <p class="byline">December 2026</p>
+    </header>
+    <div class="prose">
+      <p>When I worked at RA, I had an all-the-bells-and-whistles MacBook Pro M4 Max to do sweet, beautiful local ML on. When I left RA they reasonably requested it back, and I couldn't stomach shelling out for a maxxed MacBook, which is how I ended up with this beautiful stallion of a Costco special: an HP 2-in-1 with a Lunar Lake iGPU. I'd like it to run large language models.</p>
+      <p>Laptops with integrated graphics are not known for this. There's no real graphics card in here, just a GPU built into the CPU, sharing the same RAM. The question was whether Intel's own software already gets everything out of it, or whether there was speed left on the table.</p>
+      <p>There was. On an 8-billion-parameter model, a custom GPU engine beat Intel's own tuned runtime by 14% on short prompts and 24% on long ones, without changing a single word of the output. On a 35-billion-parameter model, some flags, a 29-line patch and some kernel tuning got about 1.5×.</p>
+
+      <h2>The laptop</h2>
+      <ul>
+        <li>CPU: Intel Core Ultra 7 258V</li>
+        <li>GPU: Intel Arc 140V, integrated, sharing system RAM</li>
+        <li>Memory: 32 GB</li>
+        <li>OS: Windows</li>
+      </ul>
+      <p>There's already software for running LLMs on this chip. Intel makes OpenVINO GenAI, and the open-source llama.cpp has three different GPU back-ends for it (Vulkan, SYCL and OpenVINO). So before we start scrambling this thing's brain, we need some benchmarks, or we won't even know where to start scrambling. The plan:</p>
+      <ol>
+        <li>figure out how fast the hardware can physically go;</li>
+        <li>see how close the existing tools already get;</li>
+        <li>find out where the leftover time goes;</li>
+        <li><em>then</em> start writing custom GPU code, aimed at whatever's biggest.</li>
+      </ol>
+      <p>The two models:</p>
+      <table>
+        <thead><tr><th>Model</th><th>Size on disk</th><th>Read per token</th></tr></thead>
+        <tbody>
+          <tr><td>Qwen3-8B, dense, 4-bit</td><td class="n">4.9 GB</td><td class="n">≈ 4.2 GB</td></tr>
+          <tr><td>Qwen4-35B-A3B, mixture of experts, ~3.5-bit</td><td class="n">29.7 GB</td><td class="n">≈ 2.9 GB</td></tr>
+        </tbody>
+      </table>
+      <p>"4-bit" (quantized) means each weight is crammed into about 4 bits instead of 16, which shrinks the model about 4× for a small hit to quality. And yes, the 35B model is way bigger on disk but reads <em>less</em> per token, because it only wakes up a few of its "experts" for each word.</p>
+
+      <h2>Generating text is limited by memory speed</h2>
+      <p>To generate each new token (roughly a word or a piece of one), the model has to read every one of its weights once. For a 4-bit 8B model, that's about 4.2 GB moved from RAM into the GPU for every token. The actual math of inference (matrix multiplication) is relatively cheap. In our case, most of the latency in token generation comes from memory bandwidth, not compute itself.</p>
+      <p>So the first experiment had nothing to do with AI. I wrote a small OpenCL program that streams a 2 GiB buffer through the GPU as fast as it can. Intel's spec sheet says 136 GB/s. I measured <strong>98.6 GB/s</strong>, about 72%. That ~28% gap is normal for shared-memory laptops. It's the RAM's fault, not the software's, and nothing I write is getting it back. 98.6 GB/s is the real speed limit for everything that follows.</p>
+      <p>That gives a simple formula: memory speed ÷ bytes read per token = maximum speed. 98.6 GB/s ÷ 4.23 GB ≈ <strong>23.3 tokens per second</strong>. That's the ceiling for normal, one-token-at-a-time generation on the 8B model, whatever the software.</p>
+
+      <h2>How close the existing tools get</h2>
+      <p>Next I ran the 8B model through all four ready-made options. Same settings everywhere: 256 tokens, greedy decoding (always pick the single most likely next word), median of five runs.</p>
+      <table>
+        <thead><tr><th>Runtime</th><th>Tokens/sec</th></tr></thead>
+        <tbody>
+          <tr><td>OpenVINO GenAI</td><td class="n">19.4</td></tr>
+          <tr><td>llama.cpp SYCL</td><td class="n">17.5</td></tr>
+          <tr><td>llama.cpp Vulkan</td><td class="n">15.8</td></tr>
+          <tr><td>llama.cpp OpenVINO</td><td class="n">15.7</td></tr>
+          <tr><td><em>Memory ceiling</em></td><td class="n"><em>23.3</em></td></tr>
+        </tbody>
+      </table>
+      <p>Intel's own OpenVINO wins, at <strong>83% of the ceiling</strong>. Inside a single forward pass it's moving weights at 85–91% of measured memory speed. That means even perfect code can only win back 10–20% doing things the normal way. To go meaningfully faster, I needed a trick that gets more than one token out of each trip to memory.</p>
+
+      <h2>Speculative decoding</h2>
+      <p>Speculative decoding pairs the big model with a tiny "draft" model from the same family, here Qwen3-0.6B. Every round goes:</p>
+      <ol>
+        <li>The tiny model guesses the next <em>k</em> tokens, one at a time. It's cheap, it only reads 0.56 GB per token.</li>
+        <li>The big 8B model checks all <em>k</em> guesses in one pass, scoring every position at once.</li>
+        <li>Keep every guess up to the first one the big model disagrees with, then take the big model's word at that spot.</li>
+      </ol>
+      <figure>
+        <svg id="spec-anim" viewBox="0 0 680 300" role="img" aria-label="Animation of one speculative decoding round. The 0.6B draft model takes four quick 8 ms steps to guess four tokens. The 8B model then checks all four in a single 52 ms pass, keeps the first two, rejects the third and supplies its own token instead, and discards the fourth: three tokens in 84 ms. Below, plain 8B decoding takes three 52 ms passes, 156 ms, for the same three tokens."></svg>
+        <figcaption><span class="meta">Fig. 1</span>One round of speculative decoding at the custom engine's timings (draft step ≈ 8 ms, one 8B check ≈ 52 ms) against plain 8B decoding (≈ 52 ms per token). The draft guesses four tokens, the 8B model checks all four in a single pass, keeps the first two and replaces the third with its own. Same three tokens, a bit over half the time. The words are illustrative.</figcaption>
+      </figure>
+      <p>The output is exactly what the big model would have written alone. The draft model only decides how many words you get out of each expensive pass.</p>
+      <p>This works because checking 8 tokens costs almost the same as producing 1, because the slow part is reading the weights, and one read can serve a whole batch. Think of a delivery truck driving from RAM to the GPU. The drive is the expensive part, and it costs the same whether the truck carries one box or eight. Plain decoding sends the truck once per token, and speculation fills it with eight guesses per trip. For OpenVINO, a pass over 8 tokens costs only 9% more than a pass over 1, and it stays nearly flat until about 16 tokens, when the GPU finally runs out of arithmetic.</p>
+      <figure>
+          <svg viewBox="0 0 680 330" role="img" aria-label="Time per 8B forward pass against the number of tokens checked, k, at a 20-token and a 1,057-token context. OpenVINO rises gently from 47 to 55 ms and from 50 to 68 ms. llama.cpp SYCL rises from about 53 to 65 ms and from 56 to 79 ms. llama.cpp Vulkan climbs steeply past k=8, reaching 124 ms and 108 ms at k=16.">
+          <line x1="50" y1="18" x2="68" y2="18" stroke="#3c5c46" stroke-width="2"/>
+          <text class="lbl" x="76" y="22">OPENVINO</text>
+          <line x1="167.6" y1="18" x2="185.6" y2="18" stroke="#797b7e" stroke-width="1.5"/>
+          <text class="lbl" x="193.6" y="22">LLAMA.CPP SYCL</text>
+          <line x1="334.4" y1="18" x2="352.4" y2="18" stroke="#17181a" stroke-width="1.5"/>
+          <text class="lbl" x="360.4" y="22">LLAMA.CPP VULKAN</text>
+          <text class="lbl" x="50" y="60">SHORT CONTEXT · 20 TOKENS</text>
+          <line x1="50" y1="262.0" x2="290" y2="262.0" stroke="#d3d2ce" stroke-width="1"/>
+          <text class="lbl" x="42" y="265.5" text-anchor="end">0</text>
+          <line x1="50" y1="205.4" x2="290" y2="205.4" stroke="#d3d2ce" stroke-width="0.6"/>
+          <text class="lbl" x="42" y="208.9" text-anchor="end">40</text>
+          <line x1="50" y1="148.8" x2="290" y2="148.8" stroke="#d3d2ce" stroke-width="0.6"/>
+          <text class="lbl" x="42" y="152.3" text-anchor="end">80</text>
+          <line x1="50" y1="92.2" x2="290" y2="92.2" stroke="#d3d2ce" stroke-width="0.6"/>
+          <text class="lbl" x="42" y="95.7" text-anchor="end">120</text>
+          <text class="lbl" x="50.0" y="280" text-anchor="middle">1</text>
+          <text class="lbl" x="98.0" y="280" text-anchor="middle">4</text>
+          <text class="lbl" x="162.0" y="280" text-anchor="middle">8</text>
+          <text class="lbl" x="226.0" y="280" text-anchor="middle">12</text>
+          <text class="lbl" x="290.0" y="280" text-anchor="middle">16</text>
+          <polyline points="50.0,186.6 66.0,183.2 82.0,180.5 98.0,181.2 114.0,175.9 130.0,176.7 162.0,177.2 226.0,170.8 290.0,170.3" fill="none" stroke="#797b7e" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="50.0" cy="186.6" r="2.4" fill="#797b7e"/><circle cx="66.0" cy="183.2" r="2.4" fill="#797b7e"/><circle cx="82.0" cy="180.5" r="2.4" fill="#797b7e"/><circle cx="98.0" cy="181.2" r="2.4" fill="#797b7e"/><circle cx="114.0" cy="175.9" r="2.4" fill="#797b7e"/><circle cx="130.0" cy="176.7" r="2.4" fill="#797b7e"/><circle cx="162.0" cy="177.2" r="2.4" fill="#797b7e"/><circle cx="226.0" cy="170.8" r="2.4" fill="#797b7e"/><circle cx="290.0" cy="170.3" r="2.4" fill="#797b7e"/>
+          <text class="val" x="298" y="173.8" style="fill:#797b7e">65 ms</text>
+          <polyline points="50.0,190.1 66.0,176.4 82.0,175.8 98.0,173.1 114.0,170.8 130.0,166.6 162.0,154.4 226.0,90.2 290.0,86.5" fill="none" stroke="#17181a" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="50.0" cy="190.1" r="2.4" fill="#17181a"/><circle cx="66.0" cy="176.4" r="2.4" fill="#17181a"/><circle cx="82.0" cy="175.8" r="2.4" fill="#17181a"/><circle cx="98.0" cy="173.1" r="2.4" fill="#17181a"/><circle cx="114.0" cy="170.8" r="2.4" fill="#17181a"/><circle cx="130.0" cy="166.6" r="2.4" fill="#17181a"/><circle cx="162.0" cy="154.4" r="2.4" fill="#17181a"/><circle cx="226.0" cy="90.2" r="2.4" fill="#17181a"/><circle cx="290.0" cy="86.5" r="2.4" fill="#17181a"/>
+          <text class="val" x="298" y="90.0" style="fill:#17181a">124 ms</text>
+          <polyline points="50.0,195.5 66.0,192.5 82.0,190.4 98.0,191.7 114.0,188.4 130.0,188.4 162.0,189.8 226.0,186.7 290.0,184.2" fill="none" stroke="#3c5c46" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="50.0" cy="195.5" r="2.4" fill="#3c5c46"/><circle cx="66.0" cy="192.5" r="2.4" fill="#3c5c46"/><circle cx="82.0" cy="190.4" r="2.4" fill="#3c5c46"/><circle cx="98.0" cy="191.7" r="2.4" fill="#3c5c46"/><circle cx="114.0" cy="188.4" r="2.4" fill="#3c5c46"/><circle cx="130.0" cy="188.4" r="2.4" fill="#3c5c46"/><circle cx="162.0" cy="189.8" r="2.4" fill="#3c5c46"/><circle cx="226.0" cy="186.7" r="2.4" fill="#3c5c46"/><circle cx="290.0" cy="184.2" r="2.4" fill="#3c5c46"/>
+          <text class="val" x="298" y="187.7" style="fill:#3c5c46">55 ms</text>
+          <text class="lbl" x="380" y="60">LONG CONTEXT · 1,057 TOKENS</text>
+          <line x1="380" y1="262.0" x2="620" y2="262.0" stroke="#d3d2ce" stroke-width="1"/>
+          <text class="lbl" x="372" y="265.5" text-anchor="end">0</text>
+          <line x1="380" y1="205.4" x2="620" y2="205.4" stroke="#d3d2ce" stroke-width="0.6"/>
+          <text class="lbl" x="372" y="208.9" text-anchor="end">40</text>
+          <line x1="380" y1="148.8" x2="620" y2="148.8" stroke="#d3d2ce" stroke-width="0.6"/>
+          <text class="lbl" x="372" y="152.3" text-anchor="end">80</text>
+          <line x1="380" y1="92.2" x2="620" y2="92.2" stroke="#d3d2ce" stroke-width="0.6"/>
+          <text class="lbl" x="372" y="95.7" text-anchor="end">120</text>
+          <text class="lbl" x="380.0" y="280" text-anchor="middle">1</text>
+          <text class="lbl" x="428.0" y="280" text-anchor="middle">4</text>
+          <text class="lbl" x="492.0" y="280" text-anchor="middle">8</text>
+          <text class="lbl" x="556.0" y="280" text-anchor="middle">12</text>
+          <text class="lbl" x="620.0" y="280" text-anchor="middle">16</text>
+          <polyline points="380.0,183.3 396.0,180.8 412.0,176.8 428.0,175.2 444.0,167.7 460.0,166.3 492.0,165.2 556.0,155.0 620.0,150.0" fill="none" stroke="#797b7e" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="380.0" cy="183.3" r="2.4" fill="#797b7e"/><circle cx="396.0" cy="180.8" r="2.4" fill="#797b7e"/><circle cx="412.0" cy="176.8" r="2.4" fill="#797b7e"/><circle cx="428.0" cy="175.2" r="2.4" fill="#797b7e"/><circle cx="444.0" cy="167.7" r="2.4" fill="#797b7e"/><circle cx="460.0" cy="166.3" r="2.4" fill="#797b7e"/><circle cx="492.0" cy="165.2" r="2.4" fill="#797b7e"/><circle cx="556.0" cy="155.0" r="2.4" fill="#797b7e"/><circle cx="620.0" cy="150.0" r="2.4" fill="#797b7e"/>
+          <text class="val" x="628" y="153.5" style="fill:#797b7e">79 ms</text>
+          <polyline points="380.0,183.0 396.0,176.5 412.0,173.0 428.0,170.6 444.0,166.3 460.0,158.7 492.0,150.0 556.0,102.9 620.0,109.1" fill="none" stroke="#17181a" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="380.0" cy="183.0" r="2.4" fill="#17181a"/><circle cx="396.0" cy="176.5" r="2.4" fill="#17181a"/><circle cx="412.0" cy="173.0" r="2.4" fill="#17181a"/><circle cx="428.0" cy="170.6" r="2.4" fill="#17181a"/><circle cx="444.0" cy="166.3" r="2.4" fill="#17181a"/><circle cx="460.0" cy="158.7" r="2.4" fill="#17181a"/><circle cx="492.0" cy="150.0" r="2.4" fill="#17181a"/><circle cx="556.0" cy="102.9" r="2.4" fill="#17181a"/><circle cx="620.0" cy="109.1" r="2.4" fill="#17181a"/>
+          <text class="val" x="628" y="112.6" style="fill:#17181a">108 ms</text>
+          <polyline points="380.0,190.8 396.0,180.8 412.0,182.2 428.0,180.0 444.0,181.7 460.0,178.5 492.0,174.8 556.0,167.7 620.0,165.5" fill="none" stroke="#3c5c46" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="380.0" cy="190.8" r="2.4" fill="#3c5c46"/><circle cx="396.0" cy="180.8" r="2.4" fill="#3c5c46"/><circle cx="412.0" cy="182.2" r="2.4" fill="#3c5c46"/><circle cx="428.0" cy="180.0" r="2.4" fill="#3c5c46"/><circle cx="444.0" cy="181.7" r="2.4" fill="#3c5c46"/><circle cx="460.0" cy="178.5" r="2.4" fill="#3c5c46"/><circle cx="492.0" cy="174.8" r="2.4" fill="#3c5c46"/><circle cx="556.0" cy="167.7" r="2.4" fill="#3c5c46"/><circle cx="620.0" cy="165.5" r="2.4" fill="#3c5c46"/>
+          <text class="val" x="628" y="169.0" style="fill:#3c5c46">68 ms</text>
+          <text class="lbl" x="365" y="308" text-anchor="middle">TOKENS CHECKED PER PASS (k)</text>
+          <text class="lbl" x="14" y="170" text-anchor="middle" transform="rotate(-90 14 170)">MS PER PASS</text>
+          </svg>
+
+        <figcaption><span class="meta">Fig. 2</span>Cost of one 8B pass vs tokens checked, at a short (20-token) and a long (1,057-token) context. OpenVINO and SYCL stay pretty flat out to 16. Vulkan does not; its cost jumps 40–60% between 8 and 12. Longer contexts make every pass a bit slower, because the model also has to read the KV cache (its stored attention data) for the text so far.</figcaption>
+      </figure>
+      <p>Out of the box, speculation was a real boost: <strong>1.66×</strong> for OpenVINO (32.1 tok/s) and 1.45–1.58× for llama.cpp SYCL. The sweet spot was guessing 4–6 tokens ahead. Go further and the guesses mostly get rejected: at k=8 only 27–37% survive.</p>
+
+      <h2>The draft model was the slow part</h2>
+      <p>I profiled OpenVINO's best speculative setup, call by call. Each round made about 3.5 tokens in 120 ms. And <strong>the 0.6B draft model was taking longer than the 8B model</strong>: 66 ms vs 54 ms.</p>
+      <p>At full memory speed, one draft step should take about 5.7 ms. Inside OpenVINO it took 13.3. Here's where the other 7.6 ms went. About 3 ms of every step was pure bookkeeping on the CPU side: launching GPU jobs, waiting for them to finish, setting up the next one. The GPU sat idle for all of it. The rest came from the matrix multiplies running at only about 60 GB/s, well short of the 98.6 the hardware can do. In a big model, 3 ms of bookkeeping disappears into a 50 ms step. In a 0.6B model, it's nearly a quarter of the step.</p>
+      <p>Rough estimate of what's available: a perfect verify pass saves about 16 ms a round, roughly +16%. A draft model running at full memory speed is worth about twice that. Do both and 45–50 tok/s is on the table, on paper.</p>
+
+      <h2>Trying to fix it inside OpenVINO</h2>
+      <p>I tried three ways to restructure the problem so OpenVINO's compiler would produce faster code. Every one came out slower, some by 2–4×. OpenVINO has one highly optimized path for the memory a model keeps between tokens (its KV cache), and any restructuring falls off it. To go faster I'd have to drop below the framework and write the GPU code directly.</p>
+
+      <h2>Building a custom GPU engine</h2>
+      <p>Normally I wouldn't touch this stuff with a ten-foot pole. I'm used to working in PyTorch, several layers above the hardware, where somebody else has already written the code the GPU actually runs. With Claude I could get down into the nitty gritty. I decided what to try and why, Claude wrote the GPU code in OpenCL (a low-level language for telling the GPU exactly what to do), and every change got checked token for token against the reference model so we'd know the moment something broke.</p>
+      <p>One picture makes everything below make sense. A GPU runs work as "kernels," small programs that each do one job, like a matrix multiply or a normalization. Each kernel reads its inputs from RAM and writes its outputs back to RAM, and the CPU has to launch each one. Almost every win below comes from making fewer trips to RAM or fewer check-ins with the CPU.</p>
+      <p><strong>Stage 1, a custom draft model: +4–6%.</strong> The draft was mostly overhead, so this stage went after overhead. In the stock version, each layer ran as a string of separate kernels. Normalization would read a chunk of data from RAM, adjust it and write it back, and then the matrix multiply would read that same data from RAM all over again. We fused those steps so one kernel does both, and the data stays in the GPU's fast on-chip memory in between. Same for the activation step and whatever follows it. The second fix was the CPU check-ins. In the stock version, the CPU waited for each draft step to finish before launching the next one. Now the GPU picks each guess itself and feeds it straight into the next step, so all k draft steps get queued up front and the CPU only checks in once at the end. A draft step went from 12–15 ms to 6.4–8.3 ms.</p>
+      <p><strong>Stage 2, a pruned draft head and a custom 8B verifier: +15–19%.</strong> The last step of any language model turns its internal state into a score for every word in its vocabulary, about 152,000 of them for Qwen. That's one big matrix multiply, and for a model as small as the draft it's a large share of all the weights read per step. Token ids are roughly ordered by how common they are, so we cut the scoring to the first 32,768 ids plus the special tokens, which cover nearly every guess the draft would plausibly make. This is safe because the big model checks every token anyway. The worst a sloppier draft can do is cost speed, and the output stays exactly the same. That means you can cut corners on the draft pretty aggressively, as long as its guesses stay good enough to be worth checking.</p>
+      <p>Then we replaced the 8B verify pass. The 8B's weights are stored as 4-bit numbers to save memory. The GPU has dedicated matrix engines that chew through multiplies much faster than its regular cores, but they only take 16-bit numbers. So the new verifier unpacks each 4-bit weight to 16-bit right after reading it and hands it straight to the matrix engines. This matters most for speculation. Checking 6 guesses means doing 6 times the math on every weight, and the matrix engines have plenty of room for that extra math. So the cost stays almost flat from 1 to 6 tokens: 52–53 ms, vs 57–61 for OpenVINO.</p>
+      <p><strong>Stage 3, a faster verifier: +14% / +24%.</strong> A big matrix multiply gets split into chunks so thousands of GPU threads can work on it at once. Several chunks contribute pieces to the same output number, so their partial sums have to get added up somewhere. The first version had every thread add its piece straight into the output in RAM using "atomic adds," which keep the math correct by making threads take turns on the same spot. The fix was to have each group of threads add up its pieces in fast on-chip memory first and then write one combined result. The large multiplies hit 98–100 GB/s and a verify pass dropped to about 48–50 ms.</p>
+      <table>
+        <thead><tr><th>Qwen3-8B, tokens/sec</th><th>Short prompt</th><th>Long prompt</th></tr></thead>
+        <tbody>
+          <tr><td>OpenVINO, plain</td><td class="n">19.4</td><td class="n">18.3</td></tr>
+          <tr><td>OpenVINO + draft</td><td class="n">30.4</td><td class="n">29.3</td></tr>
+          <tr><td><strong>Custom engine</strong></td><td class="n"><strong>34.6</strong></td><td class="n"><strong>36.5</strong></td></tr>
+        </tbody>
+      </table>
+      <p>Output matched the 8B model's own greedy output on 256/256 tokens, both prompts. Each custom-engine round yields slightly fewer tokens than OpenVINO's (k=4 vs k=5), but takes about 30% less time: 32 ms of draft plus 52 ms of verify, vs 66 plus 54.</p>
+      <p>I'm still short of that 45–50 tok/s paper number. The verify pass is about 3 ms above its memory floor, there's about 3 ms a round of sync time I can't explain, and the biggest factor is that the draft is only right 41% (short prompt) to 55% (long prompt) of the time.</p>
+
+      <h2>The same tricks on a bigger model</h2>
+      <p>I also ran a 35B mixture-of-experts model, Qwen4-35B-A3B. It's 29.7 GB on disk, but it only wakes up a few of its "experts" for each token, so it reads about 2.9 GB per word, which is less than the 8B reads. Two things from that run are worth knowing. The biggest single win was a loading flag. By default llama.cpp copied an 11 GB lookup table into private memory, and because the laptop was nearly full, Windows started paging it to disk mid-generation. Loading the table with mmap fixed that and took speed from 16.6 to 20.7 tok/s. When the GPU shares RAM with everything else, the OS's memory habits become your GPU's problem. The second thing is that this model ships with its own built-in draft head, so speculation came almost free, and the same vocab-pruning patch worked on it. Add some kernel tuning and it went from about 21 to 31 tok/s, roughly 1.5×.</p>
+      <figure>
+        <svg id="moe-anim" viewBox="0 0 680 300" role="img" aria-label="Animation comparing a dense layer and a mixture-of-experts layer. Each word passes through the dense layer and uses the whole block of weights. In the mixture-of-experts layer a router sends each word to two of sixteen small experts, a different pair for each word, so only a small fraction of the weights is read per word."></svg>
+        <figcaption><span class="meta">Fig. 3</span>A dense layer uses every weight for every word. A mixture-of-experts layer has a router that sends each word to a few small experts, so most of the layer sits idle. Schematic: the real model has many more experts per layer and picks several for each word, and the router changes its pick every time.</figcaption>
+      </figure>
+
+      <h2>What I learned</h2>
+      <ul>
+        <li><strong>Measure the ceiling first.</strong> One bandwidth benchmark told me plain decoding had 10–20% left in it, max, and pointed me at speculation before I'd written a line of model code.</li>
+        <li><strong>Small models are dominated by overhead.</strong> For a 0.6B model, launching and syncing GPU work costs as much as the work. That's where the biggest custom-engine win came from.</li>
+        <li><strong>Frameworks have one fast path.</strong> Every time I restructured things inside OpenVINO, I fell off it.</li>
+        <li><strong>On a laptop, RAM is part of the GPU.</strong> The single biggest win on the 35B was a loading flag that stopped Windows from paging.</li>
+        <li><strong>Check the outputs.</strong> Every speed-up was tested token for token against normal greedy output, so none of them change what the model writes.</li>
+      </ul>
+
+      <h2>What's next</h2>
+      <p>For now, I'm going to use these faster models to run local LLMs on this laptop.</p>
+      <p>What I'd like to try next is an old workstation I have with an RTX card. A mixture-of-experts model only reads a few experts per token, so it doesn't all need to sit in the fastest memory. I want to see how one can be split up across VRAM, system RAM and the SSD, and how hard I can push inference there.</p>
+
+      <h2>How the numbers were measured</h2>
+      <p>Laptop plugged in, Best Performance power mode, other apps closed. 8B: 1 warm-up and 5 measured runs, median. 35B final sweep: median of 3. 256 generated tokens, greedy, prompts of 20 and 1,057 tokens. Anything compared against OpenVINO was re-run in the same session, because the laptop's speed drifted 5–8% over a day. Software: OpenVINO GenAI 2026.5.1, llama.cpp b13522, GPU driver 32.0.101.8626. The 45–50 tok/s and 27B numbers are estimates, not measurements. Everything here comes from my runs on one laptop; your hardware, drivers and prompts will give you different numbers.</p>
+    </div>
+  </article>
+  </div>
+</main>
+</div>
+
+<div id="site-footer"></div>
+<script>
+(function () {
+  var svg = document.getElementById('moe-anim');
+  if (!svg) return;
+  var NS = 'http://www.w3.org/2000/svg';
+  var INK1 = '#17181a', INK2 = '#4a4c4f', INK3 = '#797b7e', INK4 = '#a9aaa8', RULE = '#d3d2ce', GREEN = '#3c5c46', PAPER = '#e9e8e5';
+  function el(tag, a, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in a) e.setAttribute(k, a[k]);
+    (parent || svg).appendChild(e);
+    return e;
+  }
+  function txt(x, y, t, cls, extra) {
+    var a = { x: x, y: y, 'class': cls || 'lbl' };
+    for (var k in extra) a[k] = extra[k];
+    var e = el('text', a); e.textContent = t; return e;
+  }
+  function chip(cx, y) {
+    var g = el('g', {});
+    el('rect', { x: cx - 33, y: y, width: 66, height: 24, rx: 3, fill: GREEN }, g);
+    var t = el('text', { x: cx, y: y + 16, 'text-anchor': 'middle', 'class': 'val', style: 'fill:' + PAPER }, g);
+    return { g: g, t: t };
+  }
+
+  var WORDS = ['the', 'cat', 'sat', 'on', 'the', 'mat'];
+  // two experts (of 16) per word, picked by hand to look like a real router
+  var PICKS = [[1, 10], [6, 13], [3, 8], [1, 15], [1, 10], [4, 11]];
+
+  // dense
+  txt(20, 24, 'DENSE LAYER');
+  var dcx = 170;
+  var dChip = chip(dcx, 40);
+  el('line', { x1: dcx, y1: 70, x2: dcx, y2: 90, stroke: INK4 });
+  var dense = el('rect', { x: 60, y: 92, width: 220, height: 112, rx: 3, fill: INK1, 'fill-opacity': 0.08, stroke: INK3 });
+  var dLbl = txt(dcx, 152, 'ONE BIG BLOCK', 'lbl', { 'text-anchor': 'middle' });
+  txt(60, 236, 'WEIGHTS READ PER WORD', 'lbl');
+  el('rect', { x: 60, y: 246, width: 220, height: 8, fill: RULE });
+  var dBar = el('rect', { x: 60, y: 246, width: 0, height: 8, fill: INK1 });
+  txt(280, 274, 'ALL OF THEM', 'lbl', { 'text-anchor': 'end' });
+
+  // moe
+  txt(360, 24, 'MIXTURE-OF-EXPERTS LAYER');
+  var mcx = 510;
+  var mChip = chip(mcx, 40);
+  el('line', { x1: mcx, y1: 70, x2: mcx, y2: 80, stroke: INK4 });
+  el('path', { d: 'M' + mcx + ',80 l8,8 l-8,8 l-8,-8 z', fill: INK1 });
+  txt(mcx + 16, 92, 'ROUTER', 'lbl');
+  var experts = [], wires = [];
+  for (var i = 0; i < 16; i++) {
+    var col = i % 8, row = Math.floor(i / 8);
+    var x = 400 + col * 28, y = 118 + row * 40;
+    wires.push(el('line', { x1: mcx, y1: 96, x2: x + 10, y2: y, stroke: GREEN, 'stroke-width': 1.2, opacity: 0 }));
+    experts.push(el('rect', { x: x, y: y, width: 20, height: 30, rx: 2, fill: 'none', stroke: INK3 }));
+  }
+  txt(mcx, 208, '16 SMALL EXPERTS, 2 USED', 'lbl', { 'text-anchor': 'middle' });
+  txt(400, 236, 'WEIGHTS READ PER WORD', 'lbl');
+  el('rect', { x: 400, y: 246, width: 220, height: 8, fill: RULE });
+  var mBar = el('rect', { x: 400, y: 246, width: 0, height: 8, fill: GREEN });
+  txt(620, 274, 'ABOUT 3B OF 35B', 'lbl', { 'text-anchor': 'end' });
+
+  var STEP = 3.2;                                  // seconds per word
+  function ease(x) { return x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x); }
+  function frame(t) {
+    var n = Math.floor(t / STEP) % WORDS.length, f = (t % STEP) / STEP;
+    var inA = ease(f / 0.15), on = ease((f - 0.2) / 0.15) * (1 - ease((f - 0.8) / 0.15));
+    [dChip, mChip].forEach(function (c) { c.t.textContent = WORDS[n]; c.g.setAttribute('opacity', inA * (1 - ease((f - 0.85) / 0.15))); });
+    dense.setAttribute('fill-opacity', 0.08 + 0.8 * on);
+    dBar.setAttribute('width', 220 * on);
+    dLbl.style.fill = on > 0.4 ? PAPER : INK3;
+    experts.forEach(function (r, i) {
+      var hit = PICKS[n].indexOf(i) >= 0;
+      r.setAttribute('fill', hit && on > 0.05 ? GREEN : 'none');
+      r.setAttribute('fill-opacity', hit ? on : 0);
+      r.setAttribute('stroke', hit && on > 0.05 ? GREEN : INK4);
+      wires[i].setAttribute('opacity', hit ? on : 0);
+    });
+    mBar.setAttribute('width', 220 * (3 / 35) * on);
+  }
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { frame(STEP * 0.5); return; }
+  var t0 = null;
+  function tick(now) {
+    if (t0 === null) t0 = now;
+    frame((now - t0) / 1000);
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+<script>
+(function () {
+  var svg = document.getElementById('spec-anim');
+  if (!svg) return;
+  var NS = 'http://www.w3.org/2000/svg';
+  var INK1 = '#17181a', INK2 = '#4a4c4f', INK3 = '#797b7e', INK4 = '#a9aaa8', RULE = '#d3d2ce', GREEN = '#3c5c46', PAPER = '#e9e8e5';
+  var X0 = 130, PX = 3.25;                       // 160 ms across 520 px
+  function X(ms) { return X0 + ms * PX; }
+  function el(tag, a, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in a) e.setAttribute(k, a[k]);
+    (parent || svg).appendChild(e);
+    return e;
+  }
+  function txt(x, y, t, cls, extra) {
+    var a = { x: x, y: y, 'class': cls || 'lbl' };
+    for (var k in extra) a[k] = extra[k];
+    var e = el('text', a); e.textContent = t; return e;
+  }
+  function chip(x, y, word) {
+    var g = el('g', { transform: 'translate(' + x + ',' + y + ')' });
+    var r = el('rect', { width: 66, height: 24, rx: 3, fill: 'none', stroke: INK4 }, g);
+    var t = el('text', { x: 33, y: 16, 'text-anchor': 'middle', 'class': 'val' }, g);
+    t.textContent = word;
+    var strike = el('line', { x1: 14, y1: 12, x2: 52, y2: 12, stroke: INK3, 'stroke-width': 1.2, opacity: 0 }, g);
+    return { g: g, r: r, t: t, strike: strike };
+  }
+
+  // static frame
+  txt(20, 24, 'WITH A DRAFT MODEL');
+  txt(20, 180, 'WITHOUT A DRAFT MODEL');
+  txt(X0 - 10, 56, 'DRAFT 0.6B', 'lbl', { 'text-anchor': 'end' });
+  txt(X0 - 10, 78, 'CHECK 8B', 'lbl', { 'text-anchor': 'end' });
+  txt(X0 - 10, 210, '8B ONLY', 'lbl', { 'text-anchor': 'end' });
+  el('line', { x1: X0, y1: 272, x2: X(160), y2: 272, stroke: INK4 });
+  [0, 50, 100, 150].forEach(function (ms) {
+    el('line', { x1: X(ms), y1: 272, x2: X(ms), y2: 276, stroke: INK4 });
+    txt(X(ms), 290, ms + (ms ? '' : ' MS'), 'lbl', { 'text-anchor': 'middle' });
+  });
+
+  // row A: draft steps, one check, four guessed tokens
+  var WORDS = ['the', 'mat', 'and', 'purred'];
+  var draft = [0, 1, 2, 3].map(function (i) {
+    return el('rect', { x: X(i * 8) + 1, y: 44, height: 16, width: 0, fill: INK3 });
+  });
+  var check = el('rect', { x: X(32) + 1, y: 66, height: 16, width: 0, fill: INK1 });
+  var chipsA = WORDS.map(function (w, i) { return chip(X0 + i * 74, 96, w); });
+  var fix = chip(X0 + 2 * 74, 128, '.');
+  var fixLbl = txt(X0 + 3 * 74 - 2, 144, "8B'S OWN TOKEN", 'lbl');
+  var oneLbl = txt(X0, 140, 'ALL FOUR CHECKED IN ONE PASS', 'lbl');
+  var doneA = txt(X(160), 24, '3 TOKENS IN 84 MS', 'lbl', { 'text-anchor': 'end', style: 'fill:' + GREEN });
+
+  // row B: one full 8B pass per token
+  var plain = [0, 1, 2].map(function (j) {
+    return el('rect', { x: X(j * 52) + 1, y: 198, height: 16, width: 0, fill: INK1 });
+  });
+  var chipsB = ['the', 'mat', '.'].map(function (w, j) { return chip(X(j * 52 + 26) - 33, 226, w); });
+  var doneB = txt(X(160), 180, '3 TOKENS IN 156 MS', 'lbl', { 'text-anchor': 'end' });
+
+  var cursor = el('line', { x1: X0, y1: 36, x2: X0, y2: 272, stroke: GREEN, 'stroke-width': 1, 'stroke-dasharray': '2 3' });
+
+  function show(e, on) { e.setAttribute('opacity', on ? 1 : 0); }
+  function grow(r, start, end, T) {
+    r.setAttribute('width', Math.max(0, (Math.min(T, end) - start) * PX - 2));
+  }
+  function setChip(c, state) {
+    // state: hidden | guess | checking | ok | reject | drop
+    c.g.setAttribute('opacity', state === 'hidden' ? 0 : state === 'drop' ? 0.3 : 1);
+    c.r.setAttribute('fill', state === 'ok' ? GREEN : 'none');
+    c.r.setAttribute('stroke', state === 'ok' ? GREEN : state === 'checking' ? INK1 : INK4);
+    c.t.style.fill = state === 'ok' ? PAPER : state === 'reject' || state === 'drop' ? INK4 : INK2;
+    c.strike.setAttribute('opacity', state === 'reject' || state === 'drop' ? 1 : 0);
+  }
+
+  function frame(T) {
+    draft.forEach(function (r, i) { grow(r, i * 8, i * 8 + 8, T); });
+    grow(check, 32, 84, T);
+    var checking = T >= 32 && T < 84, judged = T >= 84;
+    chipsA.forEach(function (c, i) {
+      var s = T < i * 8 + 8 ? 'hidden' : checking ? 'checking' : 'guess';
+      if (judged) s = i < 2 ? 'ok' : i === 2 ? 'reject' : 'drop';
+      setChip(c, s);
+    });
+    setChip(fix, judged ? 'ok' : 'hidden');
+    show(fixLbl, judged); show(oneLbl, checking); show(doneA, judged);
+    plain.forEach(function (r, j) { grow(r, j * 52, j * 52 + 52, T); });
+    chipsB.forEach(function (c, j) { setChip(c, T >= j * 52 + 52 ? 'ok' : 'hidden'); });
+    show(doneB, T >= 156);
+    cursor.setAttribute('x1', X(Math.min(T, 160))); cursor.setAttribute('x2', X(Math.min(T, 160)));
+    show(cursor, T > 0 && T < 160);
+  }
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { frame(160); return; }
+  var SLOW = 40, HOLD = 2600, t0 = null;          // 1 ms of model time = 40 ms on screen
+  function tick(now) {
+    if (t0 === null) t0 = now;
+    var e = now - t0, run = 160 * SLOW + HOLD;
+    if (e > run) { t0 = now; e = 0; }
+    frame(Math.min(160, e / SLOW));
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+
+<script src="../js/site.js" defer></script>
+</body>
+</html>
