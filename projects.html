@@ -71,6 +71,15 @@
             <p>The short answer is less coherent than you'd want from something making clinical decisions. The full results are in my essay, <a href="blog/self-driving-healthcare/">Towards Self-Driving Healthcare</a>.</p>
           </article>
 
+          <article class="pj-item" id="igpu-inference" data-area="ai" data-viz="ceiling">
+            <h2>Faster LLMs on a Laptop iGPU</h2>
+            <p>Running a language model on a laptop's built-in graphics is slow, and the bottleneck is memory bandwidth, not compute. To write each word, the GPU has to read the whole model out of shared RAM, so memory speed sets a hard ceiling. I measured that ceiling first: 98.6 GB/s on an Intel Arc 140V, which caps an 8B model at about 23 words per second no matter whose software runs it.</p>
+            <p>Intel's own OpenVINO already reached 83% of it. The only way past was speculative decoding: a tiny model guesses several words ahead and the big model checks them all in one read. Profiling showed the surprise. The tiny 0.6B guesser was slower than the 8B model it was helping, because at that size the cost of launching GPU work swamps the work itself.</p>
+            <p>The fix was dropping below the framework: a custom GPU engine in OpenCL, built with Claude, that fuses work into fewer kernels and cuts CPU check-ins. It beat Intel's tuned runtime by 14% on short prompts and 24% on long ones (36.5 vs 29.3 words/sec), with output identical word for word. On a 35B mixture-of-experts model, one loading flag that stopped Windows from paging, the model's built-in draft head, a 29-line patch and some kernel tuning took it from about 21 to 31 words/sec.</p>
+            <p>Next: splitting a mixture-of-experts model across VRAM, system RAM and an SSD on an old workstation with an RTX card, to see how hard inference can be pushed there.</p>
+            <p>The full write-up is on the blog: <a href="blog/laptop-igpu-llm.html">Beating Intel at Running AI on Intel's Own Chip</a>.</p>
+          </article>
+
           <!-- ── NLP ── -->
           <section class="pj-area" id="nlp" data-area="nlp">
             <h2>NLP before it was cool.👴</h2>

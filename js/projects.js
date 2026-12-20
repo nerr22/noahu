@@ -42,6 +42,7 @@
     'wearables':           [300, 210],
     'hallucination-probe': [470, 120],
     'world-model-coherence': [335, 95],
+    'igpu-inference':      [425, 215],
     'booksum':             [505, 300],
     'heuristic-tagging':   [360, 365],
     'domain-adapted-lms':  [480, 455],
@@ -62,6 +63,8 @@
     ['heuristic-tagging', 'domain-adapted-lms', 'labeling pipeline'],
     ['domain-adapted-lms', 'hallucination-probe', 'language models'],
     ['booksum', 'hallucination-probe', 'LLMs'],
+    ['igpu-inference', 'hallucination-probe', 'running models locally'],
+    ['igpu-inference', 'booksum', 'local LLMs'],
     ['world-model-coherence', 'hallucination-probe', 'internals'],
     ['world-model-coherence', 'actually-health', 'clinical reasoning'],
     ['world-model-coherence', 'domain-adapted-lms', 'patient language'],
@@ -77,6 +80,7 @@
   // Stack order, newest first. The HTML stays grouped by area so the no-JS
   // page still reads by section; anything not listed falls to the bottom.
   var ORDER = [
+    'igpu-inference',
     'wotcher',
     'actually-health',
     'world-model-coherence',
@@ -550,6 +554,20 @@
         '<text x="20" y="232" font-family="ui-monospace, Menlo, monospace" font-size="10" letter-spacing="1.5" fill="' + ink + '">STALLED ASSETS</text>' +
         '<text x="380" y="232" text-anchor="end" font-family="ui-monospace, Menlo, monospace" font-size="10" letter-spacing="1.5" fill="' + c + '" opacity="0">UNLOCKED' +
           anim('opacity', '0;0;1;1;0', '0;0.55;0.62;0.9;1') + '</text>';
+    },
+
+    // Bars climb toward a dashed memory ceiling; the last one, using
+    // speculation, breaks through it.
+    ceiling: function (c, ink) {
+      var hs = [120, 135, 150, 205], out = '<line x1="30" y1="80" x2="370" y2="80" stroke="' + ink + '" stroke-width="1.5" stroke-dasharray="5 5"/>' +
+        '<text x="30" y="70" font-family="ui-monospace, Menlo, monospace" font-size="10" letter-spacing="1.5" fill="' + ink + '">MEMORY CEILING</text>';
+      hs.forEach(function (h, i) {
+        var last = i === hs.length - 1, x = 50 + i * 82, y = 230 - h;
+        out += '<rect x="' + x + '" y="' + y + '" width="54" height="' + h + '" rx="3" fill="' + (last ? c : ink) + '"' + (last ? '' : ' fill-opacity="0.7"') + '>' +
+          '<animate attributeName="height" values="0;' + h + ';' + h + ';0" keyTimes="0;0.35;0.9;1" dur="5s" begin="' + (i * 0.25) + 's" repeatCount="indefinite"/>' +
+          '<animate attributeName="y" values="230;' + y + ';' + y + ';230" keyTimes="0;0.35;0.9;1" dur="5s" begin="' + (i * 0.25) + 's" repeatCount="indefinite"/></rect>';
+      });
+      return out + '<line x1="30" y1="230" x2="370" y2="230" stroke="' + ink + '"/>';
     },
 
     waves: function (c, ink) {
